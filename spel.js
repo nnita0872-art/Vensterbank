@@ -3,13 +3,21 @@
    koop = inkoop jonge plant, node = verkoopprijs per node, stekw = verkoop losse stek, groei = tijd tot volgroeid,
    max = hoeveel stekken er in één pot passen, knip = vanaf welke groei je kunt stekken en hoeveel groei dat kost.
    glas = hoeveel stekken er samen in één glas water passen, glasTot = hoe groot ze daar hooguit worden.
-   slot = eenmalig ontgrendelen: 10x wat een volgroeide plant waard is. uit = maakt uitlopers uit de grond; die tellen mee als eigen plant.
+   slot = eenmalig ontgrendelen: 10x wat een volgroeide plant waard is. uit = maakt uitlopers uit de grond; die tellen mee als eigen plant. knip.wortels = de stek heeft al wortels.
    Pilea verkoop je niet per node maar als top (vol = volgroeide top) of als uitloper. */
 const SOORTEN = {
   pothos: { naam: 'Epipremnum aureum', koop: 250, node: 20, stekw: 40, groei: 480, max: 5, glas: 3, glasTot: .3, start: [.3, .22, .14], knip: { vanaf: .45, kost: .3 } },
   pilea: { naam: 'Pilea', slot: 1500, uit: true, koop: 150, vol: 150, topVanaf: .4, stekw: 40, groei: 1200, max: 5, glas: 2, glasTot: .4, start: [.3], knip: { baby: true } },
-  monstera: { naam: 'Monstera', slot: 4200, koop: 250, node: 60, stekw: 60, groei: 2400, max: 2, glas: 1, glasTot: .4, start: [.2], knip: { vanaf: .55, kost: .2 } }
+  monstera: { naam: 'Monstera', slot: 4200, koop: 250, node: 60, stekw: 60, groei: 2400, max: 2, glas: 1, glasTot: .4, start: [.2], knip: { vanaf: .55, kost: .2 } },
+  /* calathea kun je niet stekken, alleen delen: het stuk dat je eraf haalt heeft al wortels en mag meteen in een pot */
+  calathea: { naam: 'Calathea zebrina', slot: 6400, uit: true, koop: 400, node: 80, stekw: 60, groei: 3000, max: 4, glas: 1, glasTot: .3, start: [.3], knip: { baby: true, wortels: true } },
+  /* zamioculcas: een stukje tak maakt in het water eerst een knolletje; daaruit komen later de nieuwe takken */
+  zamio: { naam: 'Zamioculcas', slot: 8400, koop: 500, node: 120, stekw: 60, groei: 4200, max: 3, glas: 3, glasTot: .1, start: [.3], knip: { vanaf: .4, kost: .17 } },
+  /* alocasia: knolletjes in de grond lopen uit; haal ze eruit en laat ze wortelen in het water */
+  alocasia: { naam: 'Alocasia Polly', slot: 12000, uit: true, koop: 600, node: 200, stekw: 100, groei: 3600, max: 3, glas: 2, glasTot: .2, start: [.28], knip: { baby: true } }
 };
+/* hoe groot de plaatjes in de shop en de keuzelijst zijn: [grote plant, jonge plant, stek] in cm */
+const BEELD = { pothos: [47, 26, 24], pilea: [34, 26, 21], monstera: [46, 30, 27], calathea: [40, 28, 23], zamio: [44, 34, 25], alocasia: [44, 30, 24] };
 const MUUR = '#3f5e4a', HOUT = '#553828'; // donkergroene muur, donkerbruin raam
 const TOKEN = 300;            // 1 token = 5 minuten groeien; 1 uur taken = 12 tokens
 const START_TIJD = 6 * TOKEN; // cadeautje om mee te beginnen
@@ -19,7 +27,7 @@ const WORTEL = 3600;         // een stek moet zoveel seconden (gewone klok) in h
 const GLAS_TRAAG = 5;        // en groeit daar zoveel keer langzamer
 const BEGIN_KOLOMMEN = 4;     // 4 kolommen van 2 potten = 8 potten
 const MAX_UITBREIDING = 8;    // elke uitbreiding = 1 kolom = 2 potten erbij
-const RASTER = 2, MIN = 16, KANT = 9; // potten staan op een raster van 2 cm, minstens 16 cm uit elkaar en 9 cm van de rand
+const RASTER = 4, MIN = 16, KANT = 9; // potten staan op een raster van 4 cm, minstens 16 cm uit elkaar en 9 cm van de rand
 const extraPrijs = n => 500 * (n + 1); // extra pot als je ruimte hebt gemaakt: €5, €10, €15 ...
 const uitbreidPrijs = n => n === 0 ? 2000 : 5000 * n; // €20, €50, €100, €150, €200 ...
 
@@ -78,7 +86,7 @@ function advance() {
 const soms = id => .4 + 1.6 * P.dobbel(id + 7)();
 const kleintjes = p => p.k.filter(k => k.u && k.g >= STEK_START - 1e-6), uitlopers = p => kleintjes(p).length;
 const top = k => Math.max(20, Math.round(SOORTEN.pilea.vol * k.g / 5) * 5), grootste = p => p.k.reduce((a, b) => (!b.u && a.u) || (!b.u === !a.u && b.g > a.g) ? b : a);
-const waarde = p => { const o = SOORTEN[p.s]; return o.node ? p.k.reduce((s, k) => s + o.node * Math.max(1, P.nodes(p.s, k)), 0) : p.k.reduce((s, k) => s + (k.u ? (k.g < STEK_START - 1e-6 ? 0 : Math.max(o.stekw, top(k))) : top(k)), 0); };
+const waarde = p => { const o = SOORTEN[p.s]; return o.node ? p.k.reduce((s, k) => s + (k.u && k.g < STEK_START - 1e-6 ? 0 : o.node * Math.max(1, P.nodes(p.s, k))), 0) : p.k.reduce((s, k) => s + (k.u ? (k.g < STEK_START - 1e-6 ? 0 : Math.max(o.stekw, top(k))) : top(k)), 0); };
 const losse = (s, wortels) => st.los.filter(k => k.s === s && (wortels === undefined || (k.w >= 1) === wortels));
 const pak = id => { const i = st.los.findIndex(k => k.id === +id); return i < 0 ? null : st.los.splice(i, 1)[0]; };
 /* hoeveel stekken je nu kunt maken */
@@ -140,10 +148,11 @@ function maakFoto(sleutel, o, h, y) {
   const x = w.getContext('2d'); x.clearRect(0, 0, 240, 240); x.drawImage(R.domElement, 0, 0, 240, 240); foto[sleutel] = w.toDataURL('image/png'); s.remove(o); P.weg(o); maat(); vuil = true; return foto[sleutel];
 }
 const samen = (...d) => { const o = new THREE.Group(); o.add(...d); return o; };
-function maakFotos() { for (const k in SOORTEN) { const o = SOORTEN[k], gr = [{ id: 29, g: .85 }, ...(k === 'pothos' ? [{ id: 31, g: .6 }, { id: 35, g: .7 }] : [])], h = k === 'pothos' ? 47 : k === 'pilea' ? 34 : 46;
-  maakFoto(k + 'groot', samen(P.pot(0), P.plant(k, gr)), h, k === 'pothos' ? -.5 : h / 2 - 1.5); maakFoto(k + 'jong', samen(P.pot(0), P.plant(k, o.start.map((g, i) => ({ id: 70 + i, g })))), k === 'monstera' ? 30 : 26, k === 'monstera' ? 13.5 : 11.5); } maakFoto('glas', P.glas('pothos', []), 13, 5); }
+/* de rest van de plaatjes komt één voor één als het spel al draait; wie de shop meteen opent krijgt ze direct */
+function maakFotos(alles) { for (const k in SOORTEN) { if (foto[k + 'jong']) continue; const o = SOORTEN[k], gr = [{ id: 29, g: .85 }, ...(k === 'pothos' ? [{ id: 31, g: .6 }, { id: 35, g: .7 }] : [])], [h, hj] = BEELD[k];
+  maakFoto(k + 'groot', samen(P.pot(0), P.plant(k, gr)), h, k === 'pothos' ? -.5 : h / 2 - 1.5); maakFoto(k + 'jong', samen(P.pot(0), P.plant(k, o.start.map((g, i) => ({ id: 70 + i, g })))), hj, hj / 2 - 1.5); if (!alles) break; } if (!alles && Object.keys(SOORTEN).some(k => !foto[k + 'jong'])) setTimeout(maakFotos, 350); maakFoto('glas', P.glas('pothos', []), 13, 5); }
 /* van elke losse stek een eigen plaatje: in het glas, of in een pot als hij wortels heeft */
-const stekFoto = k => { const h = { pothos: 24, pilea: 21, monstera: 27 }[k.s]; return `<img src="${maakFoto('stek' + k.id + (k.w >= 1 ? 'p' : 'g'), k.w >= 1 ? samen(P.pot(0), P.plant(k.s, [k])) : P.glas(k.s, [k]), h, h / 2 - 1.5)}" alt="">`; };
+const stekFoto = k => { const h = BEELD[k.s][2]; return `<img src="${maakFoto('stek' + k.id + (k.w >= 1 ? 'p' : 'g'), k.w >= 1 ? samen(P.pot(0), P.plant(k.s, [k])) : P.glas(k.s, [k]), h, h / 2 - 1.5)}" alt="">`; };
 const plaat = (k, soort) => foto[k + soort] ? `<img src="${foto[k + soort]}" alt="">` : '';
 const schaduw = () => { vuil = true; };
 function maat() { boven = document.querySelector('header').offsetHeight + 24; document.body.style.setProperty('--boven', boven + 'px'); const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.setSize(w, h, false); cam.aspect = w / h; camera(); }
@@ -205,7 +214,7 @@ function plaatsKnoppen() {
     b.className = (q ? '' : 'leeg') + (zoom ? ' dicht' : '') + (sleep && sleep.greep && sleep.i === i ? ' vast' : ''); b.setAttribute('aria-label', `Pot ${i + 1}: ` + (q ? SOORTEN[q.s].naam : st.pots[i].glas ? 'glas met stekken' : 'leeg')); }
   balken();
   /* raster laten zien zolang je sleept, en plusjes waar nog een pot past */
-  const bezigMet = sleep && (sleep.greep || sleep.pot); [0, 1].forEach(r => { const e = $('raster' + r); e.hidden = !bezigMet; if (bezigMet) { const y = r ? 0 : RIJ, [x0, y0] = scherm(rand(-1), y - .4, 8), [x1] = scherm(rand(1), y - .4, 8); e.style.left = x0 + 'px'; e.style.width = x1 - x0 + 'px'; e.style.top = y0 + 'px'; e.style.backgroundSize = (x1 - x0) / ((rand(1) - rand(-1)) / RASTER) + 'px 100%'; } });
+  const bezigMet = sleep && (sleep.greep || sleep.pot); [0, 1].forEach(r => { const e = $('raster' + r); e.hidden = !bezigMet; if (bezigMet) { const y = r ? 0 : RIJ, a = linksMin() - RASTER / 2, b = rechtsMax() + RASTER / 2, [x0, y0] = scherm(a, y - .4, 8), [x1] = scherm(b, y - .4, 8); e.style.left = x0 + 'px'; e.style.width = x1 - x0 + 'px'; e.style.top = y0 + 'px'; e.style.backgroundSize = (x1 - x0) / ((b - a) / RASTER) + 'px 100%'; } });
   const open = zoom || bezigMet || kaart === 'shop' ? [] : gaten(), sl = open.map(o => o.r + ':' + o.x).join(); if ($('bij').dataset.k !== sl) { $('bij').dataset.k = sl; $('bij').innerHTML = open.map(o => `<button class="breed bij" data-r="${o.r}" data-x="${o.x}" aria-label="Extra pot neerzetten"></button>`).join(''); } open.forEach((o, i) => { const [x, y] = scherm(o.x, (o.r ? 0 : RIJ) + 4, 0), e = $('bij').children[i].style; e.left = x + 'px'; e.top = y + 'px'; });
   for (const [id, z] of [['uitL', -1], ['uitR', 1]]) { const [x, y] = scherm(rand(z) + z * 3.5, 58, -9), e = $(id); e.hidden = zoom || moving || kaart === 'shop' || st.l + st.r >= MAX_UITBREIDING; e.style.left = Math.max(22, Math.min(stage.clientWidth - 22, x)) + 'px'; e.style.top = y + 'px'; e.style.opacity = x < -30 || x > stage.clientWidth + 30 ? 0 : 1; e.style.pointerEvents = x < -30 || x > stage.clientWidth + 30 ? 'none' : 'auto'; } }
 /* balkje onder elk glas: hoe ver de wortels zijn */
@@ -218,10 +227,16 @@ stage.addEventListener('pointermove', e => { if (!sleep || e.pointerId !== sleep
   if (sel != null && !moving) { doel.o = Math.max(-.95, Math.min(.95, sleep.o - dx * .006)); return; }
   sleep.nu = x; sleep.ny = y; if (moving || !sleep.pot && !(sleep.i != null && (st.pots[sleep.i].p || st.pots[sleep.i].glas))) { pan = sleep.p - dx / stage.clientWidth * zichtHoog(view.h, view.w, view.s) * cam.aspect; klemPan(); if (rand(1) - rand(-1) > 116) doel.x = view.x = pan; vuil = true; return; }
   sleep.pot = true; volg(); });
-/* de opgepakte pot volgt je vinger */
-function volg() { const g = groepen[sleep.i]; if (!g) return; const v = new THREE.Vector3(sleep.nu / stage.clientWidth * 2 - 1, 1 - sleep.ny / stage.clientHeight * 2, .5).unproject(cam).sub(cam.position), k = (14 - cam.position.z) / v.z; g.doel = new THREE.Vector3(cam.position.x + v.x * k, cam.position.y + v.y * k - 8, 14); schaduw(); }
+/* De opgepakte pot klikt van vak naar vak over het raster, een stukje opgetild. De buren schuiven meteen opzij,
+   dus je ziet al hoe het wordt. Elke stap rekent vanaf de indeling van vóór het slepen. */
+const terugzetten = b => b.forEach(([q, r, x]) => { q.r = r; q.x = x; });
+function volg() { if (!groepen[sleep.i]) return; const s = sleep; s.begin = s.begin || st.pots.map(q => [q, q.r, q.x]); const r = wereldY(s.ny) > RIJ - 14 ? 0 : 1, x = Math.max(linksMin(), Math.min(rechtsMax(), snap(wereldX(s.nu)))), vak = r + ':' + x;
+  if (s.vak !== vak) { s.vak = vak; terugzetten(s.begin); s.past = zetNeer(s.i, r, x); if (!s.past) terugzetten(s.begin); if (s.past && navigator.vibrate) try { navigator.vibrate(8); } catch (_) {} }
+  glijNaar(); const l = plek(s.i), g = groepen[s.i]; g.doel = s.past ? new THREE.Vector3(l.x, l.y + 2.2, 4) : new THREE.Vector3(x, (r ? 0 : RIJ) + 6, 14); schaduw(); }
 /* ===== Zelf indelen: potten staan vrij op een raster ===== */
-const snap = x => Math.round(x / RASTER) * RASTER, linksMin = () => rand(-1) + KANT, rechtsMax = () => rand(1) - KANT;
+const snap = x => Math.round(x / RASTER) * RASTER, linksMin = () => Math.ceil((rand(-1) + KANT) / RASTER) * RASTER, rechtsMax = () => Math.floor((rand(1) - KANT) / RASTER) * RASTER;
+/* zet alle potten precies op het raster, zonder dat ze elkaar raken */
+function recht() { for (const r of [0, 1]) { const rij = opRij(r); let g = linksMin() - MIN; for (const o of rij) o.q.x = g = Math.max(snap(o.q.x), g + MIN); g = rechtsMax() + MIN; for (const o of rij.reverse()) o.q.x = g = Math.min(o.q.x, g - MIN); } }
 const opRij = (r, zonder) => st.pots.map((q, i) => ({ q, i })).filter(o => o.q.r === r && o.i !== zonder).sort((a, b) => a.q.x - b.q.x);
 /* zet pot i op rij r bij x; buren schuiven opzij als dat past */
 function zetNeer(i, r, x) {
@@ -237,7 +252,7 @@ const glijNaar = () => groepen.forEach((g, i) => { if (g && st.pots[i]) { const 
 const wereldX = x => { const v = new THREE.Vector3(x / stage.clientWidth * 2 - 1, 0, .5).unproject(cam).sub(cam.position); return cam.position.x - v.x * (cam.position.z - 3) / v.z; };
 const wereldY = y => { const v = new THREE.Vector3(0, 1 - y / stage.clientHeight * 2, .5).unproject(cam).sub(cam.position); return cam.position.y - v.y * cam.position.z / v.z; };
 function los(e, stop) { if (!sleep || e.pointerId !== sleep.id) return; const s = sleep; sleep = null; const [x, y] = punt(e); if (s.greep) { acted(); return; }
-  if (s.pot) { const g = groepen[s.i]; if (!stop) { advance(); if (zetNeer(s.i, wereldY(y) > RIJ - 14 ? 0 : 1, wereldX(x))) acted(); else toast('Daar is geen ruimte meer'); } glijNaar(); vuil = true; return; }
+  if (s.pot) { if (stop && s.begin) terugzetten(s.begin); else { advance(); if (s.past) acted(); else toast('Daar is geen ruimte meer'); } glijNaar(); vuil = true; return; }
   if (s.weg || stop) return; s.i == null ? dicht() : tap(s.i); }
 stage.addEventListener('pointerup', e => los(e)); stage.addEventListener('pointercancel', e => los(e, true));
 $('slots').addEventListener('click', e => { if (e.detail === 0) tap(+e.target.dataset.i); });
@@ -262,6 +277,7 @@ const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 let pkey = '', sure = 0, kaart = null;
 function panel(force) {
   const p = sel != null ? st.pots[sel].p : null, k = [sel, moving, kaart, st.run > 0, st.saldo > 0, p ? p.k.map(k => k.id).join('-') : '', sel != null && st.pots[sel].glas ? 'glas' + st.pots[sel].glas.k.length : ''].join();
+  if (R && (kaart === 'shop' || (sel != null && !st.pots[sel].p))) maakFotos(true);
   if (force || k !== pkey) { const nieuwe = k !== pkey; pkey = k; const f = document.activeElement && document.activeElement.id; let h = '', e = $('panel');
     if (moving) h = `<div class="row"><p>Tik op de pot waar hij heen moet.</p>${btn('stop', 'Annuleren')}</div>`;
     else if (p && kaart === 'verkoop') { const u = uitlopers(p), k = grootste(p); h = `<div class="row"><h2>Pilea verkopen</h2>${btn('terug', 'Terug')}</div><div class="lijst" style="margin-top:10px">${lijn('top', 'Top', top(k), k.u || k.g < SOORTEN.pilea.topVanaf)}${lijn('uitloper', `Uitloper (${u})`, u ? Math.max(SOORTEN.pilea.stekw, top(kleintjes(p)[0])) : SOORTEN.pilea.stekw, !u)}${lijn('alles', 'Hele plant', waarde(p))}</div>`; }
@@ -302,7 +318,7 @@ const DO = {
   start() { if (!st.pots.some(groeit)) return toast('Zet eerst een plant neer'); const s = tijdVan(kies); st.saldo = Math.max(0, st.saldo - s); st.run = s; },
   halt() { st.saldo += st.run; st.run = 0; },
   taak(m) { bij(+m); },
-  knip() { const p = st.pots[sel].p, o = SOORTEN[p.s].knip; if (!knipbaar(p)) return; if (o.baby) { const k = kleintjes(p)[0]; p.k.splice(p.k.indexOf(k), 1); st.los.push({ id: k.id, s: p.s, g: Math.min(k.g, SOORTEN[p.s].glasTot), w: 0 }); } else { grootste(p).g -= o.kost; st.los.push({ id: st.n++, s: p.s, g: STEK_START, w: 0 }); } pop(sel, '+1 stek'); if (st.los.length === 1) toast('Tik op een lege pot om hem in water te zetten'); },
+  knip() { const p = st.pots[sel].p, o = SOORTEN[p.s].knip; if (!knipbaar(p)) return; if (o.baby) { const k = kleintjes(p)[0]; p.k.splice(p.k.indexOf(k), 1); st.los.push({ id: k.id, s: p.s, g: Math.min(k.g, SOORTEN[p.s].glasTot), w: o.wortels ? 1 : 0 }); } else { grootste(p).g -= o.kost; st.los.push({ id: st.n++, s: p.s, g: STEK_START, w: 0 }); } pop(sel, '+1 stek'); if (o.wortels) toast('Dit stuk heeft al wortels en mag meteen in een pot'); else if (st.los.length === 1) toast('Tik op een lege pot om hem in water te zetten'); },
   erbij() { const p = st.pots[sel].p, k = losse(p.s, true)[0]; if (!k || p.k.length >= SOORTEN[p.s].max) return; pak(k.id); p.k.push({ id: k.id, g: k.g, b: 0 }); },
   inglas(id) { const k = pak(id); if (k) st.pots[sel].glas = { s: k.s, k: [{ id: k.id, g: k.g, w: k.w }] }; },
   water3() { const g = st.pots[sel].glas, k = losse(g.s, false)[0]; if (!k || g.k.length >= SOORTEN[g.s].glas) return; pak(k.id); g.k.push({ id: k.id, g: k.g, w: k.w }); },
@@ -320,7 +336,7 @@ const DO = {
   slot(s) { const o = SOORTEN[s]; if (st.geld < o.slot || st.open[s]) return; st.geld -= o.slot; st.open[s] = 1; st.jong[s] = (st.jong[s] || 0) + 1; toast(`${o.naam} ontgrendeld! Je eerste plant ligt klaar.`); },
   buy(s) { const o = SOORTEN[s]; if (st.geld < o.koop || (o.slot && !st.open[s])) return; st.geld -= o.koop; st.jong[s] = (st.jong[s] || 0) + 1; toast(`${o.naam} gekocht. Tik op een lege pot.`); },
   breder() { const c = uitbreidPrijs(st.l + st.r), z = kaart; if (st.geld < c || st.l + st.r >= MAX_UITBREIDING) return; st.geld -= c;
-    const nieuwX = z === 'links' ? rand(-1) - KOL / 2 : rand(1) + KOL / 2; z === 'links' ? st.l++ : st.r++; for (const r of [0, 1]) st.pots.push({ ...nieuwePot(), r, x: nieuwX }); pan = z === 'links' ? -1e4 : 1e4; kaart = null; bouwRaam(); },
+    const nieuwX = z === 'links' ? rand(-1) - KOL / 2 : rand(1) + KOL / 2; z === 'links' ? st.l++ : st.r++; for (const r of [0, 1]) st.pots.push({ ...nieuwePot(), r, x: nieuwX }); pan = z === 'links' ? -1e4 : 1e4; kaart = null; recht(); bouwRaam(); },
   sellstek(s) { const k = losse(s, false)[0] || losse(s)[0]; if (!k) return; pak(k.id); st.geld += SOORTEN[s].stekw; }
 };
 function bij(min) { const v = tokens(); st.saldo += min * 60; const n = tokens() - v; toast(`+${n} token${n === 1 ? '' : 's'} voor ${duur(min * 60)} taken`); kies = Math.min(maxTok(), Math.max(kies, 3)); }
@@ -338,13 +354,13 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} if (synced) { clearTimeout(timer); timer = setTimeout(push, 1200); } }
 async function push() { if (busy) { again = true; return; } busy = true; try { await ref.set(kopie()); } catch (e) {} busy = false; if (again) { again = false; push(); } }
 function herbouw() { groepen.forEach(g => { if (g) { P.weg(g.o); scene.remove(g.o); } }); groepen = []; if (R) bouwRaam(); }
-function neem(d) { st = d; sel = null; moving = false; kaart = null; herbouw(); advance(); draw(true); kader(); vuil = true; }
+function neem(d) { st = d; recht(); sel = null; moving = false; kaart = null; herbouw(); advance(); draw(true); kader(); vuil = true; }
 async function pull(since) { try { const s = await ref.get(); if (s.metadata && s.metadata.fromCache) return; const ruw = s.exists && s.data(), d = lees(ruw);
   if (d && d.a > since) { neem(d); synced = true; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} } else { synced = true; if (st.a && (!d || st.a > d.a)) push(); } } catch (e) {} }
 async function cloud(since) { try { const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]), id = user && await user.id(); if (!db || !id) return;
   ref = db.collection('data/users/' + id).doc('vensterbank'); await pull(since); let hid = 0;
   document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = st.a; if (synced) { clearTimeout(timer); push(); } } else pull(hid); }); } catch (e) {} }
-function begin(s) { st = s; advance(); bouwKamer(); if (R) { maakFotos(); bouwPotten(true); } draw(true); kader(); Object.assign(view, doel); setInterval(() => { advance(); draw(); }, 500); }
+function begin(s) { st = s; recht(); advance(); bouwKamer(); if (R) { bouwPotten(true); setTimeout(maakFotos, 600); } draw(true); kader(); Object.assign(view, doel); setInterval(() => { advance(); draw(); }, 500); }
 /* afgeronde taken uit Spiritual Pressure ophalen (alleen lezen); elke taak telt één keer */
 let ophalen = false;
 async function haalTaken() { if (!window.TAKEN || !TAKEN.wie() || ophalen || document.hidden) return; ophalen = true; try { const save = await TAKEN.haal(); if (save) { const uit = TAKEN.tel(save, st.sp); if (uit) { advance(); st.sp = uit.sp; if (uit.minuten > 0) bij(uit.minuten); acted(); } } } catch (e) {} ophalen = false; }
