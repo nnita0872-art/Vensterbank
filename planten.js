@@ -105,6 +105,10 @@ const aloTex = () => bladTex([{ vorm: aloVorm,
 
 /* ---------- mesh-bouwer: alle bladeren en stelen van één pot in twee meshes ---------- */
 const STIJL = { licht: 0, fijn: 0, natuur: 0 }, hak = (a, n) => { const x = Math.sin(a * 91.7 + n * 37.1) * 43758.5; return x - Math.floor(x); };
+const ROOD = [.6, .07, .055];
+/* Snoeien: tak.cut = [[tot en met welk blad, hoeveel ouder die bladeren zijn dan ze lijken]]. Zo houden de bladeren onder de snede hun maat. */
+const ouder = (tak, i) => (tak.cut || []).reduce((e, c) => e + (i <= c[0] ? c[1] : 0), 0), laatste = tak => (tak.cut || []).reduce((m, c) => Math.max(m, c[0]), -1);
+const rodeTak = (B, tak) => { const k = B.omg && B.omg.snij && B.omg.snij.keus; return k && k.id === tak.id ? k : null; };
 class Bouw {
   constructor() { this.p = []; this.u = []; this.c = []; this.i = []; this.w = []; }
   /* hoe ver een punt meebeweegt: niets bij de aarde, meer naarmate het hoger zit (1 = 30 cm hoger) */
@@ -128,7 +132,7 @@ class Bouw {
     const w = V(...q.w), d = new T3.Quaternion(...q.q); return this.bladen({ ...o, L: o.L * q.k, W: o.W * q.k, at: o.at.clone().add(w), T: o.T.clone().applyQuaternion(d), N: o.N.clone().applyQuaternion(d) }).add(w);
   }
   bladen(o) {
-    let { L, W } = o; const { at, att, vak = [0, 0, 1], tint } = o, b = this.p.length / 3, nat = STIJL.natuur, h1 = nat ? hak(o.fase || 0, 1) : 0, h2 = nat ? hak(o.fase || 0, 2) : 0, h3 = nat ? hak(o.fase || 0, 3) : 1, vlek = h3 < .16;
+    let { L, W } = o; const { at, att, vak = [0, 0, 1] } = o, tint = this.rd ? [17, .1, .16] : o.tint, b = this.p.length / 3, nat = STIJL.natuur, h1 = nat ? hak(o.fase || 0, 1) : 0, h2 = nat ? hak(o.fase || 0, 2) : 0, h3 = nat ? hak(o.fase || 0, 3) : 1, vlek = h3 < .16;
     const nu = o.nu + (STIJL.fijn ? 4 : 0), nv = o.nv + (STIJL.fijn ? 6 : 0); if (nat) { L *= .8 + h1 * .4; W *= .8 + h1 * .4; }
     const T = o.T.clone().normalize(), N = o.N.clone().addScaledVector(T, -o.N.dot(T)).normalize(), X = T.clone().cross(N); if (nat) { const d = (h2 - .5) * 1.1 * (1 - (o.rol || 0)); X.applyAxisAngle(T, d); N.applyAxisAngle(T, d); }
     const k = (o.rol || 0) * 5.8 / W, q = (o.buig || .001) * (nat ? .6 + h1 * 1.1 : 1) / L, f = o.vouw || 0, cup = o.bol || 0, kr = o.rand || 0, rp = (o.golf || 0) * (nat ? 2.2 : STIJL.fijn ? 1.5 : 1), fase = o.fase || 0;
@@ -151,12 +155,12 @@ class Bouw {
     for (let j = 0; j < n; j++) {
       const d = pt[Math.min(n - 1, j + 1)].clone().sub(pt[Math.max(0, j - 1)]).normalize(); if (Math.abs(d.dot(ref)) > .95) ref = V(0, 0, 1);
       const x = ref.clone().addScaledVector(d, -ref.dot(d)).normalize(), y = d.clone().cross(x), r = straal(j / (n - 1)), _ = ref = x;
-      for (let i = 0; i < m; i++) { const c = kleur(j / (n - 1), i), h = i / m * 2 * Math.PI, cs = Math.cos(h) * r, sn = Math.sin(h) * r;
+      for (let i = 0; i < m; i++) { const c = this.rd ? ROOD : kleur(j / (n - 1), i), h = i / m * 2 * Math.PI, cs = Math.cos(h) * r, sn = Math.sin(h) * r;
         this.p.push(pt[j].x + x.x * cs + y.x * sn, pt[j].y + x.y * cs + y.y * sn, pt[j].z + x.z * cs + y.z * sn); this.u.push(0, 0); this.c.push(...c); this.w.push(gew ? gew(j / (n - 1)) : this.hoogGew(pt[j]), 0, 0);
         if (j < n - 1) { const a = b + j * m + i, e = b + j * m + (i + 1) % m; this.i.push(a, e, a + m, e, e + m, a + m); } }
     }
   }
-  mesh(mat) { const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(this.p, 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new T3.Float32BufferAttribute(this.c, 3)); g.setAttribute('aW', new T3.Float32BufferAttribute(this.w, 3)); g.setIndex(this.i); g.computeVertexNormals(); const m = new T3.Mesh(g, mat); m.castShadow = m.receiveShadow = true; return m; }
+  mesh(mat) { const g = new T3.InstancedBufferGeometry(); g.setAttribute('aLaag', new T3.InstancedBufferAttribute(new Float32Array([0, .5, 1]), 1)); g.instanceCount = 1; g.setAttribute('position', new T3.Float32BufferAttribute(this.p, 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new T3.Float32BufferAttribute(this.c, 3)); g.setAttribute('aW', new T3.Float32BufferAttribute(this.w, 3)); g.setIndex(this.i); g.computeVertexNormals(); const m = new T3.Mesh(g, mat); m.castShadow = m.receiveShadow = true; return m; }
 }
 const boog = (a, b, c, n = 7) => { const o = []; for (let i = 0; i <= n; i++) { const t = i / n, s = 1 - t; o.push(V(s * s * a.x + 2 * s * t * b.x + t * t * c.x, s * s * a.y + 2 * s * t * b.y + t * t * c.y, s * s * a.z + 2 * s * t * b.z + t * t * c.z)); } return o; };
 const lin = h => { const c = new T3.Color(h); return [c.r, c.g, c.b]; }, meng = (a, b, t) => a.map((x, i) => mix(x, b[i], t));
@@ -184,11 +188,11 @@ function rankMaat(tak) { const r = dobbel(tak.id), h = r(), N = 9 + Math.floor(r
    dus er komt nooit een knik in. Boven de plank remt hij op tijd af en landt hij vlak, voorbij de rand zakt hij door. */
 function rankWeg(r, h0, vol, omg) {
   const st = .5, bocht = 3.6, max = st / bocht, kant = Math.sin(h0) < 0 ? -1 : 1, rand = POT.rand + .3, hoog = .24, r0 = 1 + r() * 1.8;
-  const k0 = r(), k1 = r(), kruip = k0 < .35 ? k1 * 3 : k0 < .65 ? 5 + k1 * 8 : 14 + k1 * 16, lip = POT.rand - .6 - r() * 1.6, w1 = r() * 6, w2 = r() * 6, zw = .1 + r() * .22, steil = 26 + r() * 22, { l, r: re } = omg || { l: 60, r: 60 };
+  const k0 = r(), k1 = r(), PR = omg && omg.glas ? 3.7 : POT.R, kruip = k0 < .35 ? k1 * 3 : k0 < .65 ? 5 + k1 * 8 : 14 + k1 * 16, lip = POT.rand - .6 - r() * 1.6, w1 = r() * 6, w2 = r() * 6, zw = .1 + r() * .22, steil = 26 + r() * 22, { l, r: re } = omg || { l: 60, r: 60 };
   const p = V(Math.sin(h0) * r0, POT.aarde - .2, Math.cos(h0) * r0), d = V(Math.sin(h0) * Math.cos(steil * D), Math.sin(steil * D), Math.cos(h0) * Math.cos(steil * D)), alle = [p.clone()]; let op1 = 0, los = false, over = false;
   const opPlank = () => !over && p.z < rand && p.x > -l && p.x < re; // over = al voorbij de rand
   for (let s = 0; s < vol + 3; s += st) {
-    const rr = Math.hypot(p.x, p.z), g = V(0, 0, 0); if (rr > POT.R - 1.2) los = true; if (los && p.y < 2.2 && !opPlank()) over = true;
+    const rr = Math.hypot(p.x, p.z), g = V(0, 0, 0); if (rr > PR - 1.2) los = true; if (los && p.y < 2.2 && !opPlank()) over = true;
     const az = h0 + Math.sin(s * .2 + w1) * .3;
     if (!los) g.set(Math.sin(az), p.y < POT.H + .5 ? .75 : .05, Math.cos(az));
     else if (p.y > hoog + .02 && opPlank()) g.set(Math.sin(az) * .3, -1, Math.cos(az) * .3 + .1);
@@ -199,25 +203,25 @@ function rankWeg(r, h0, vol, omg) {
     if (p.y > -.05 && opPlank()) { const h = Math.max(0, p.y - hoog), dal = Math.sin(Math.acos(Math.max(0, 1 - h / (bocht * 1.15)))); if (g.y < -dal) { const v = Math.hypot(g.x, g.z) || 1, k = Math.sqrt(1 - dal * dal) / v; g.set(g.x * k, -dal, g.z * k); } }
     const hoek = d.angleTo(g); if (hoek > 1e-4) { const as = d.clone().cross(g); if (as.lengthSq() < 1e-8) as.set(1, 0, 0); d.applyAxisAngle(as.normalize(), Math.min(hoek, max)).normalize(); }
     p.addScaledVector(d, st);
-    if (los && p.y > .3 && p.y < POT.H + .22) { const q = Math.hypot(p.x, p.z), R = POT.R + .2; if (q < R && q > 1) { if (q > POT.R - 1.4) p.y = Math.max(p.y, POT.H + .22); } }
+    if (los && p.y > .3 && p.y < POT.H + .22) { const q = Math.hypot(p.x, p.z), R = PR + .2; if (q < R && q > 1) { if (q > PR - 1.4) p.y = Math.max(p.y, POT.H + .22); } }
     if (p.y > -.6 && opPlank()) p.y = Math.max(p.y, hoog); p.z = Math.max(p.z, -8); alle.push(p.clone());
   }
   for (let k = 0; k < 5; k++) { const o = alle.map(v => v.clone()); for (let i = 1; i < alle.length - 1; i++) alle[i].multiplyScalar(2).add(o[i - 1]).add(o[i + 1]).multiplyScalar(.25); }
   return { alle, st, kant };
 }
 function pothos(B, S, tak, nr) {
-  const { r, h, knopen, kroon, n, len, vol } = rankMaat(tak), h0 = ([-36, 44, 4, -80, 84][nr] + h * 34 - 17) * D, { alle, st, kant } = rankWeg(r, h0, vol, B.omg), blader = .88 + r() * .26, bont = r();
+  const { r, h, knopen, kroon, n, len, vol } = rankMaat(tak), rk = rodeTak(B, tak), sm = rk ? knopen[rk.m] + .6 : 1e9, exl = s => (tak.cut || []).reduce((e, c) => e + (s <= knopen[c[0]] + 1 ? c[1] * 3 : 0), 0), h0 = ([-36, 44, 4, -80, 84][nr] + h * 34 - 17) * D, { alle, st, kant } = rankWeg(r, h0, vol, B.omg), blader = .88 + r() * .26, bont = r();
   /* soepelheid: een stuk dat vrij hangt zwaait meer dan een stuk dat op de rand of plank ligt */
   const los = []; let vr = 0; alle.forEach((q, i) => { const steun = q.y > POT.aarde - .6 ? Math.hypot(q.x, q.z) < POT.R + 1.2 : q.y < .8 && q.y > -.4 && q.z < POT.rand + .5; vr = steun ? vr * .8 : vr + st; los.push(Math.pow(vr / 42, 1.25)); });
   const zw = s => los[Math.min(los.length - 1, Math.round(s / st))] || 0;
   const op = s => { const f = klem(s / st, 0, alle.length - 1.001), j = Math.floor(f); return alle[j].clone().lerp(alle[j + 1], f - j); }, vast = Math.floor(len / st), pts = [...alle.slice(0, vast + 1), op(len)];
   /* stengel: geelgroen met lichte strepen in de lengte, dikker bij elke knoop */
   const streep = [lin('#a4c750'), lin('#8fb845'), lin('#9bc04b'), lin('#8ab342'), lin('#aecb58'), lin('#93bb47')], bruin = lin('#a8794a'), kurk = lin('#b99a5c'), jongst = lin('#9ccb52'), bij = (s, b) => { let m = 0; for (const x of knopen) { const d = 1 - Math.abs(s - x) / b; if (d > m) m = d; } return m; }, top = t => Math.min(1, t * len / (vast * st || 1));
-  let kl = 0; S.buis(pts, t => { const s = Math.min(len, t * (pts.length - 1) * st), k = bij(s, .55); return mix(.25, .13, klem(1 - (len - s) / 10)) * (1 + .4 * k); }, (t, i) => { const s = t * len, k = i ? kl : (kl = bij(s, .3)); return meng(meng(streep[i % 6], jongst, klem(1 - (len - s) / 7)), kurk, .55 * k * klem((len - s) / 5)); }, 8, t => zw(t * len));
+  let kl = 0; S.buis(pts, t => { const s = Math.min(len, t * (pts.length - 1) * st), k = bij(s, .55); return mix(.25, .13, klem(1 - (len + exl(s) - s) / 10)) * (1 + .4 * k); }, (t, i) => { const s = t * len, k = i ? kl : (kl = bij(s, .3)); if (s > sm) return ROOD; return meng(meng(streep[i % 6], jongst, klem(1 - (len + exl(s) - s) / 7)), kurk, .55 * k * klem((len - s) / 5)); }, 8, t => zw(t * len));
   knopen.forEach((plekje, i) => {
     /* Een nieuw blad schuift strak opgerold uit de schede bij het vorige blad (a 0 tot 1), terwijl de stengel daar doorgroeit.
        Daarna rolt het uit (1 tot 1,8), en pas dan krijgt het zijn volle maat en steel. */
-    const a = n - i + 1, s = Math.min(plekje, len); if (a <= .005) return; const op0 = zacht(a / .3), P = op(s), dir = op(s + 1).sub(op(Math.max(0, s - 1))).normalize(), inKroon = i < kroon;
+    const a = n - i + 1 + ouder(tak, i), s = Math.min(plekje, len); if (n - i + 1 <= .005) return; B.rd = S.rd = !!rk && i > rk.m; if (S.punten && S.omg && S.omg.snij && i >= Math.max(2, kroon - 1) && i < Math.floor(n)) S.punten.push({ id: tak.id, m: i, p: op(plekje + .6) }); const op0 = zacht(a / .3), P = op(s), dir = op(s + 1).sub(op(Math.max(0, s - 1))).normalize(), inKroon = i < kroon;
     const uit = V(P.x, 0, P.z + 1.2).normalize(), z = i % 2 ? 1 : -1, hang = inKroon ? 0 : klem((.35 - dir.y) / 1), plat = !inKroon && P.y > -.3 && P.y < 1 && P.z < POT.rand + .4 ? 1 : 0;
     let zij = dir.clone().cross(plat ? UP : uit).normalize().multiplyScalar(z); if (inKroon) { const h1 = h0 + (i - 1) * 1.25 * kant + r() * .7 - .35; zij = V(Math.sin(h1), 0, Math.cos(h1)); } else r();
     const groot = bladGroei(a), jong = 1 - zacht((a - 1.2) / 2.2), rol = 1 - zacht((a - 1) / .8), pl = (inKroon ? 5 + r() * 3.6 : 3.2 + r() * 2.4) * (.1 + .9 * zacht((a - .75) / 1.7)) * op0;
@@ -234,7 +238,7 @@ function pothos(B, S, tak, nr) {
     /* luchtwortels: stevige bruine stompjes tegenover het blad, op de meeste knopen één, soms een lange */
     if (!inKroon) { const w3 = zacht((a - 1.1) / 1.8), k = r(), k2 = r(), k3 = r(), lang = k2 < .16 && !plat; if (k < .82 && w3 > .02) { const weg = (plat ? V(0, -.5, 0) : uit.clone().multiplyScalar(-.15)).addScaledVector(zij, -1).addScaledVector(dir, .25).normalize(), le = (lang ? 3 + k3 * 2 : 1.15 + k3 * .9) * w3, m = P.clone().addScaledVector(weg, le * .55), e = m.clone().addScaledVector(weg, le * .35).add(V((k2 - .5) * .5 * le, -le * (lang ? .6 : .22), 0)); if (plat) { e.y = Math.max(e.y, .1); m.y = Math.max(m.y, .1); }
       S.buis(boog(P, m, e, 5), t => (lang ? .1 : .125) * (1.25 - .65 * t) * Math.min(1, w3 * 1.5), t => meng(kurk, bruin, klem(t * 1.6)), 6, () => zw(s)); } }
-  });
+  }); B.rd = S.rd = false;
 }
 
 /* ---------- bladeren uit elkaar houden ----------
@@ -329,27 +333,28 @@ function pilea(B, S, tak, nr) {
    Hoe meer planten in één pot, hoe kleiner de bladeren blijven en hoe minder gaten ze krijgen. */
 const monsH = i => i <= 0 ? .5 + i * .3 : .5 + i * 1.3 + i * i * .115;
 function monstera(B, S, tak, nr, tot) {
-  const r = dobbel(tak.id), sp = r() < .5 ? 1 : -1, n = 1.5 + tak.g * 5.6, druk = Math.min(3, tot), [ox, oz] = druk > 1 ? [[-2.7, 0], [2.7, .2], [0, 1.9]][nr % 3] : [0, 0], maat = [1.12, .84, .7][druk - 1], sch = (r() - .5) * .16 + ox * .035, dr = r() * 40 - 20, kr = r() * 6;
-  const top = Math.max(.6, monsH(n - 1)) * (.55 + .45 * maat), stam = h => V(ox + sch * h + Math.sin(h * .45 + kr) * .22, POT.aarde - .5 + h, oz + h * .05), dik = h => maat * mix(.78, .46, klem(h / top)) * (.5 + .5 * klem(n / 5));
-  const st = 18, ring = i => monsH(i) * (.55 + .45 * maat); S.buis(Array.from({ length: st + 1 }, (_, i) => stam(top * i / st)), t => dik(t * top) * (1 + .1 * Math.sin(t * top * 3.1)), (t, k) => { const h = t * top, oud = klem((n - 1 - h * n / top) / 6); return meng(meng(lin('#7c9a48'), lin('#8a7a4a'), oud * .9), lin('#6d5a38'), hak(Math.round(h * 2), k) > .6 ? .35 * oud : 0); }, 10);
+  const r = dobbel(tak.id), sp = r() < .5 ? 1 : -1, n = 1.5 + tak.g * 5.6, nO = n + ouder(tak, 0), lm = laatste(tak), rk = rodeTak(B, tak), vv = tak.v || 0, druk = Math.min(3, tot), [ox, oz] = druk > 1 ? [[-2.7, 0], [2.7, .2], [0, 1.9]][nr % 3] : [0, 0], maat = [1.12, .84, .7][druk - 1], sch = (r() - .5) * .16 + ox * .035, dr = r() * 40 - 20, kr = r() * 6;
+  const top = Math.max(.6, monsH(n - 1), lm >= 0 && !tak.glas && !vv ? monsH(lm) + .5 : 0) * (.55 + .45 * maat), stam = h => V(ox + sch * h + Math.sin(h * .45 + kr) * .22, POT.aarde - .5 + h, oz + h * .05), dik = h => maat * mix(.78, .46, klem(h / top)) * (.5 + .5 * klem((nO + vv) / 5));
+  const st = 24, ring = i => monsH(i) * (.55 + .45 * maat), sm = rk ? (ring(rk.m) + ring(rk.m + 1)) / 2 : 1e9; S.buis(Array.from({ length: st + 1 }, (_, i) => stam(top * i / st)), t => dik(t * top) * (1 + .1 * Math.sin(t * top * 3.1)), (t, k) => { const h = t * top; if (h > sm) return ROOD; const oud = klem((nO - 1 - h * n / top) / 6); return meng(meng(lin('#7c9a48'), lin('#8a7a4a'), oud * .9), lin('#6d5a38'), hak(Math.round(h * 2), k) > .6 ? .35 * oud : 0); }, 10);
   /* littekens van de bladeren om de stam */
-  for (let i = 1; i < Math.min(12, n - 2); i++) { const h = ring(i), q = stam(h); S.buis([q.clone().add(V(0, -.07, 0)), q, q.clone().add(V(0, .07, 0))], t => dik(h) * (t === .5 ? 1.16 : 1.02), () => lin('#a58f5c'), 10); }
+  for (let i = 1; i < Math.min(12, n - 2); i++) { const h = ring(i), q = stam(h); S.rd = h > sm; S.buis([q.clone().add(V(0, -.07, 0)), q, q.clone().add(V(0, .07, 0))], t => dik(h) * (t === .5 ? 1.16 : 1.02), () => lin('#a58f5c'), 10); } S.rd = false;
+  if (S.punten && S.omg && S.omg.snij) for (let m = 1; m <= nodes('monstera', tak) - 2; m++) S.punten.push({ id: tak.id, m, p: stam((ring(m) + ring(m + 1)) / 2) });
   const steelL = [4.6, 6.6, 8.6, 10.4, 12, 13.2, 14.2, 15, 15.6, 16.2, 16.6, 17], bladL = [4.8, 6, 7.8, 9.6, 11.4, 13, 14.4, 15.8, 17, 18, 18.8, 19.4]; let vorige = null;
   for (let i = 0; i < 12; i++) {
-    const a = n - i + .8, j1 = r(), j2 = r(), j3 = r(), j4 = r(), j5 = r(); if (a <= .005) break; const dood = verval(a, 9.4); if (dood >= 1) { r(); r(); continue; } const op0 = zacht(a / .4);
+    const a = n - i + .8 + ouder(tak, i), j1 = r(), j2 = r(), j3 = r(), j4 = r(), j5 = r(); if (n - i + .8 <= .005 && i > lm) break; B.rd = S.rd = !!rk && i > rk.m; const iv = Math.min(11, i + vv); const dood = verval(a, 9.4); if (dood >= 1) { r(); r(); continue; } const op0 = zacht(a / .4);
     /* om en om links en rechts, met een draai, zodat ze alle kanten op wijzen maar vooral naar het licht */
     const az = (90 + sp * (i % 2 ? 1 : -1) * (58 + j1 * 34 + (i % 4 > 1 ? 24 : 0)) + dr * .6) * D, hd = V(Math.cos(az), 0, Math.sin(az) * .9 + .1).normalize(), P = stam(Math.min(ring(i), top)), uitS = zacht((a - .7) / 1.6);
     if (vorige) { P.lerp(vorige.P.clone().lerp(vorige.M, .3), 1 - uitS); hd.lerp(vorige.hd, 1 - uitS).normalize(); }
-    const open = zacht((a - 1.05) / .85), vol = .1 + .72 * zacht((a - .5) / 1.9) + .18 * klem((a - 1.4) / 5), pl = maat * steelL[i] * op0 * vol * (.86 + j2 * .28), el = mix(82, 12 + j4 * 26, zacht((a - 1.1) / 4.5)) * D;
+    const open = zacht((a - 1.05) / .85), vol = .1 + .72 * zacht((a - .5) / 1.9) + .18 * klem((a - 1.4) / 5), pl = maat * steelL[iv] * op0 * vol * (.86 + j2 * .28), el = mix(82, 12 + j4 * 26, zacht((a - 1.1) / 4.5)) * D;
     const E = P.clone().addScaledVector(hd, Math.cos(el) * pl).add(V(0, Math.sin(el) * pl - dood * pl * .5, 0)), M = P.clone().addScaledVector(hd, Math.cos(el) * pl * .34).add(V(0, Math.sin(el) * pl * .66 + pl * .05, 0)), gE = B.hoogGew(P) * .5 + B.hoogGew(E) * .6; vorige = { P: P.clone(), M: M.clone(), hd: hd.clone() };
-    const L = maat * bladL[i] * bladGroei(a) * (1 - dood) * (.9 + j3 * .2), rang = i - (druk - 1) * 1.3 + j5 * 1.1, soort = rang < 1 ? 0 : rang < 2 ? 1 : rang < 3 ? 2 : rang < 4 ? 3 : rang < 5 ? 4 : rang < 6 ? 5 : rang < 7.3 ? 6 : j4 < .5 ? 7 : 8;
+    const L = maat * bladL[iv] * bladGroei(a) * (1 - dood) * (.9 + j3 * .2), rang = iv - (druk - 1) * 1.3 + j5 * 1.1, soort = rang < 1 ? 0 : rang < 2 ? 1 : rang < 3 ? 2 : rang < 4 ? 3 : rang < 5 ? 4 : rang < 6 ? 5 : rang < 7.3 ? 6 : j4 < .5 ? 7 : 8;
     const hv = V(hd.x, 0, hd.z < 0 ? hd.z * .15 : hd.z), T = UP.clone().addScaledVector(hd, .15).lerp(hv.clone().multiplyScalar(.8).add(V(j2 * .3 - .15, -.5 - j5 * .35, .16)), open), N = V(0, .02, 1).lerp(UP.clone().multiplyScalar(.6).addScaledVector(hv, .25).add(V(j2 * .5 - .25, 0, .72)), open);
     const steelPt = metKnik(boog(P, M, E, 9), T, maat * (.5 + .9 * open)), w = steelPt[steelPt.length - 1].clone(); meeschuiven(steelPt, B.blad({ nm: tak.id + '.' + i, steel: steelPt, at: w, T, N, L, W: L * mix(.2, .92 + j1 * .1, open), gew: gE, att: .19, nu: 14, nv: 14, vak: [soort % 3 / 3, Math.floor(soort / 3) / 3, 1 / 3], tint: geel(tintje(r, (1 - zacht((a - 1.3) / 2)) * .9), dood), buig: .45 + j3 * .5, vouw: .07 + j1 * .13, golf: .012 + i * .0022, fase: j1 * 6, rol: 1 - open }));
     S.buis(steelPt, t => maat * op0 * (1 - dood) * mix(.4, .2, t) * (.55 + .05 * Math.min(9, i)) * (.6 + .4 * vol) * (1 + .4 * Math.exp(-Math.pow((t - .9) / .06, 2))) * (1 + .7 * klem(1 - t / .3)), t => meng(lin('#6b9443'), lin('#83ab52'), t * .7 + (1 - vol) * .3), 8, t => mix(B.hoogGew(P), gE, t));
     vlies(S, P, UP.clone().addScaledVector(hd, .35), 2.6 * maat, a, B.hoogGew(P), .3 * maat);
     /* luchtwortel onder het blad: groeit naar beneden tot in de aarde */
     if (i > 1 && j2 < .62 && !tak.glas) { const lw = zacht((a - 2.6) / 2.6); if (lw > .02) { const o = P.clone(), uit = hd.clone().multiplyScalar(-1).add(V(j3 - .5, 0, .9)).normalize(), voet = V(o.x + uit.x * (1.3 + j4), POT.aarde - .3, o.z + uit.z * (1.3 + j4)), m = o.clone().lerp(voet, .45).addScaledVector(uit, 1 + j5), pt = boog(o, m, voet, 10), k = Math.max(2, Math.ceil(lw * 10)); S.buis(pt.slice(0, k + 1), t => maat * .15 * (1.1 - .45 * t * (lw < 1 ? 1 : .5)), t => meng(lin('#9a8350'), lin('#7b5f3c'), t), 5, () => B.hoogGew(P) * .5); } }
-  }
+  } B.rd = S.rd = false;
 }
 
 /* ---------- rozet uit een wortelstok of knol (calathea, alocasia): elk blad komt met een eigen steel uit de grond,
@@ -384,18 +389,18 @@ const calathea = (B, S, t, nr) => rozet(B, S, t, nr, CALA), alocasia = (B, S, t,
    met onderaan een kaal stuk en daarboven losse blaadjes. Een nieuwe tak komt als lichtgroene speer op en vouwt van onder naar boven open. ---------- */
 const zamioN = g => .9 + g * 9.2;
 function zamio(B, S, tak, nr) {
-  const r = dobbel(tak.id), [x, z] = plekje(nr, r, 3), sp = r() < .5 ? 1 : -1, dr = r() * 6.28, n = zamioN(tak.g), groot = .45 + .55 * klem(tak.g);
-  for (let i = 0; i < 16; i++) {
-    const j = [r(), r(), r(), r(), r(), r()], a = i ? (tak.glas ? 0 : n - i) : 9, rt = dobbel(tak.id * 31 + i); if (a <= .005) break;
-    const op0 = zacht(a / .3), az = dr + sp * i * 137.5 * D + j[0] * .6, hd = V(Math.sin(az), 0, Math.cos(az)), vol = i ? 7.5 + Math.min(i, 7) * 2.35 + Math.max(0, i - 7) * 1.15 : 6, l0 = vol * (.82 + j[1] * .36), l = l0 * (.88 * zacht(a / 1.7) + .12 * klem((a - 1.5) / 5)), jong = i ? 1 - zacht((a - .9) / 1.5) : 0;
+  const r = dobbel(tak.id), [x, z] = plekje(nr, r, 3), sp = r() < .5 ? 1 : -1, dr = r() * 6.28, n = zamioN(tak.g), weg = tak.weg || [], rk = rodeTak(B, tak), groot = .45 + .55 * klem(tak.g);
+  for (let i = 0; i < 16 + weg.length; i++) {
+    const j = [r(), r(), r(), r(), r(), r()], a = i ? (tak.glas ? 0 : n - i) : 9, rt = dobbel(tak.id * 31 + i); if (a <= .005) break; if (weg.includes(i)) continue; const ii = i || tak.v || 0; B.rd = S.rd = !!rk && rk.m === i;
+    const op0 = zacht(a / .3), az = dr + sp * i * 137.5 * D + j[0] * .6, hd = V(Math.sin(az), 0, Math.cos(az)), vol = ii ? 7.5 + Math.min(ii, 7) * 2.35 + Math.min(6, Math.max(0, ii - 7)) * 1.15 : 6, l0 = vol * (.82 + j[1] * .36), l = l0 * (.88 * zacht(a / 1.7) + .12 * klem((a - 1.5) / 5)), jong = i ? 1 - zacht((a - .9) / 1.5) : 0;
     /* jonge takken staan recht, oudere leunen naar buiten; de ene veel meer dan de andere, en die aan de raamkant wat minder */
     const wijd = (i ? 10 + j[2] * 46 : 8) * (hd.z < -.3 ? .55 : 1), leun = mix(4, wijd, zacht(a / 3.4)) * D, kaal = i ? .3 + j[5] * .1 : .42;
     const p = V(x, POT.aarde - .5, z).addScaledVector(hd, i ? (.4 + Math.min(i, 9) * .19) * groot : 0), pts = [p.clone()], K = 16; for (let k = 0; k < K; k++) { const h = leun * (.7 + .75 * Math.pow(k / K, 1.3)) + Math.sin(k * .5 + j[3] * 6) * .03; p.addScaledVector(hd, Math.sin(h) * l / K); p.y += Math.cos(h) * l / K; p.z = Math.max(p.z, -7); pts.push(p.clone()); }
     const opzij = B.weg && B.weg.get(tak.id + '.' + i); if (opzij) pts.forEach((q, k) => q.addScaledVector(V(...opzij.w), buigt(k / K)));
-    const op = t => { const f = klem(t) * (K - .001), k = Math.floor(f); return pts[k].clone().lerp(pts[k + 1], f - k); }, gew = t => B.hoogGew(op(t)) * .8, dik = i ? .5 + .055 * Math.min(i, 9) : .5;
+    const op = t => { const f = klem(t) * (K - .001), k = Math.floor(f); return pts[k].clone().lerp(pts[k + 1], f - k); }, gew = t => B.hoogGew(op(t)) * .8, dik = ii ? .5 + .055 * Math.min(ii, 9) : .5; if (S.punten && S.omg && S.omg.snij && a > 1.6 && nodes('zamio', tak) > 2) S.punten.push({ id: tak.id, m: i, p: op(Math.min(.42, (2.6 + i % 3 * 2.1) / l)) });
     S.buis(pts, t => op0 * dik * (.12 + .42 * Math.pow(1 - t, 1.9) + (i ? .72 : .02) * Math.exp(-Math.pow((t * l - .2) / 1.5, 2))), (t, k) => meng(meng(lin('#5d8a45'), lin('#4f7f3a'), t), jong > .02 ? lin('#a8cf5a') : lin('#3f6635'), jong > .02 ? jong : hak(i * 7 + Math.round(t * K * 1.5), k) > .72 ? .45 : 0), 9, gew);
     /* de tak draait om zijn as: van sommige zie je de blaadjes van voren, van andere van opzij */
-    const m = i ? Math.round(l0 / 1.5) + 2 : 4, draai = (j[4] - .5) * 2.5, blad = i ? 2.5 + Math.min(i, 8) * .24 : 3;
+    const m = ii ? Math.round(l0 / 1.5) + 2 : 4, draai = (j[4] - .5) * 2.5, blad = ii ? 2.5 + Math.min(ii, 8) * .24 : 3;
     for (let k = 0; k <= m; k++) { const eind = k === m, tt = k / m, t = kaal + (1 - kaal) * tt, k1 = rt(), k2 = rt(), k3 = rt(), k4 = rt(), k5 = rt(), P = op(t), d = op(t + .04).sub(op(t - .04)).normalize(), z1 = k % 2 ? 1 : -1;
       const f = V(hd.x * .35 + k1 * .2 - .1, .3, .9); f.addScaledVector(d, -f.dot(d)).normalize().applyAxisAngle(d, draai); const zij = d.clone().cross(f).multiplyScalar(z1), los = eind ? 0 : zacht((a - .62 - tt * .5) / .75);
       const T = d.clone().lerp(zij.clone().multiplyScalar(.85).addScaledVector(d, .42 + k2 * .2 + tt * .35).addScaledVector(f, .22 + k3 * .16), los), N = eind ? f : zij.clone().lerp(f.clone().addScaledVector(zij, -.34).add(V(0, k3 * .16 - .05, 0)).addScaledVector(d, .5), zacht(los * 1.15));
@@ -403,6 +408,7 @@ function zamio(B, S, tak, nr) {
       B.blad({ vast: true, nm: tak.id + '.' + i, deel: t, at: P, T, N, L, W: L * .46 * mix(.5, 1, eind ? zacht((a - .9) / .8) : los), gew: gew(t) + .01, att: .015, nu: 6, nv: 7, tint: [k4, k5].reduce((c, q, w) => w ? meng([c * (.96 + q * .08), c, c * .95], [2.1, 1.75, 1.25], jong * .85) : .84 + q * .3, 0), buig: .3 + k2 * .5, vouw: .2 * (1 - los) + .14, golf: 0, fase: k1 * 6 }); }
     if (i) vlies(S, pts[0].clone().add(V(0, .4, 0)), UP.clone().addScaledVector(hd, .3), 1.6, a, 0, .3);
   }
+  B.rd = S.rd = false;
   /* de knol zelf, half boven de aarde */
   if (!tak.glas) { const R = 1.3 + 1.9 * klem(tak.g), h = .8 + .7 * klem(tak.g); S.buis(Array.from({ length: 9 }, (_, q) => V(x, POT.aarde - .55 + (h + .35) * q / 8, z)), q => R * Math.sqrt(Math.max(.003, 1 - q * q)), (q, k) => meng(lin('#8d744c'), lin('#5f4a30'), hak(Math.round(q * 8), k) * .8), 14, () => 0); }
 }
@@ -473,14 +479,14 @@ function metWind(naam, w) { const m = materialen()[naam]; if (!w) return m; if (
 const nieuweWind = () => ({ mats: {}, u: { uZ: { value: V(0, 0, 0) }, uZ2: { value: V(0, 0, 0) }, uF: { value: 0 }, uT: { value: 0 } } });
 function materialen() {
   if (M) return M;
-  const blad = (t, ruw, kl = [.56, .66, .56], onder = ['.17,.27,.10', .55]) => { const m = new T3[STIJL.fijn ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial']({ ...t, ...(STIJL.fijn ? { clearcoat: .45, clearcoatRoughness: .32 } : {}), vertexColors: true, side: T3.DoubleSide, alphaTest: .45, alphaToCoverage: true, color: new T3.Color(...kl), roughness: ruw, bumpScale: STIJL.fijn ? 1.8 : 1, envMapIntensity: STIJL.fijn ? .5 : .35 });
+  const blad = (t, ruw, kl = [.56, .66, .56], onder = ['.17,.27,.10', .55], dik = .08) => { const m = new T3[STIJL.fijn ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial']({ ...t, ...(STIJL.fijn ? { clearcoat: .45, clearcoatRoughness: .32 } : {}), vertexColors: true, side: T3.DoubleSide, alphaTest: .45, alphaToCoverage: true, color: new T3.Color(...kl), roughness: ruw, bumpScale: STIJL.fijn ? 1.8 : 1, envMapIntensity: STIJL.fijn ? .5 : .35 });
     /* onderkant van een blad is lichter en doffer; een beetje licht schijnt door het blad heen */
-    m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif(!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(' + onder[0] + ') * min(vColor.rgb * vColor.rgb, vec3(3.2)), ' + onder[1] + ');').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(.10,.12,.03);' + (STIJL.licht ? '\nvec3 zonAchter = normalize((viewMatrix * vec4(.35, .6, -1., 0.)).xyz); float door = clamp(dot(-normal, zonAchter), 0., 1.); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.55, 1.7, .35) * pow(door, 1.15) * 1.15;' : '')).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif(!gl_FrontFacing) roughnessFactor = .8;'); }; m.customProgramCacheKey = () => 'blad' + onder; return m; };
+    m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLaag; varying float vLaag;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLaag = aLaag; transformed -= objectNormal * aLaag * ' + dik.toFixed(3) + ';'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLaag;').replace('#include <color_fragment>', '#include <color_fragment>\nif(vLaag > .1 && vLaag < .9) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.30,.42,.13) * min(vColor.rgb, vec3(1.6)), .6);\nif(!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(' + onder[0] + ') * min(vColor.rgb * vColor.rgb, vec3(3.2)), ' + onder[1] + ');').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(.10,.12,.03);' + (STIJL.licht ? '\nvec3 zonAchter = normalize((viewMatrix * vec4(.35, .6, -1., 0.)).xyz); float door = clamp(dot(-normal, zonAchter), 0., 1.); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.55, 1.7, .35) * pow(door, 1.15) * 1.15;' : '')).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif(!gl_FrontFacing) roughnessFactor = .8;'); }; m.customProgramCacheKey = () => 'blad' + onder + dik; return m; };
   const potMat = (k, ruw, t) => new T3.MeshStandardMaterial({ color: k, roughness: ruw, map: t || null, envMapIntensity: .7 });
   M = { stengel: new T3.MeshStandardMaterial({ vertexColors: true, side: T3.DoubleSide, roughness: .55, envMapIntensity: .6 }),
     /* bladeren pas tekenen als een soort voor het eerst in beeld komt */
-    pothos: () => blad(pothosTex(), .42, [.68, .72, .6]), pilea: () => blad(pileaTex(), .44, [.66, .72, .6]), monstera: () => blad(monsTex(), .46, [.52, .62, .54]),
-    calathea: () => blad(calaTex(), .82, [.72, .76, .68], ['.20,.055,.10', .82]), zamio: () => blad(zamioTex(), .3, [.5, .6, .5]), alocasia: () => blad(aloTex(), .3, [.8, .86, .82], ['.17,.05,.09', .8]),
+    pothos: () => blad(pothosTex(), .42, [.68, .72, .6], undefined, .075), pilea: () => blad(pileaTex(), .44, [.66, .72, .6], undefined, .11), monstera: () => blad(monsTex(), .46, [.52, .62, .54], undefined, .11),
+    calathea: () => blad(calaTex(), .82, [.72, .76, .68], ['.20,.055,.10', .82], .055), zamio: () => blad(zamioTex(), .3, [.5, .6, .5], undefined, .13), alocasia: () => blad(aloTex(), .3, [.8, .86, .82], ['.17,.05,.09', .8], .1),
     potten: ['#e9a9ab', '#efd07c', '#a3c79b', '#efa877', '#9fc3d9', '#c5aedb'].map(k => potMat(k, .85)),
     aarde: new T3.MeshStandardMaterial({ color: '#4a382b', roughness: 1, envMapIntensity: .3 }) };
   for (const k in M) if (typeof M[k] === 'function') { const maak = M[k]; delete M[k]; Object.defineProperty(M, k, { configurable: true, get() { const m = maak(); Object.defineProperty(M, k, { value: m }); return m; } }); }
@@ -502,14 +508,14 @@ function pot(kleur, leeg) {
 const TEKEN = { pothos, pilea, monstera, calathea, zamio, alocasia };
 function plant(soort, takken, omg) {
   const B = new Bouw(), S = new Bouw(), m = materialen(), g = new T3.Group();
-  const proef = new Bouw(), niets = new Bouw(); niets.droog = true; proef.lijst = []; proef.omg = B.omg = omg; takken.forEach((t, i) => TEKEN[soort](proef, niets, t, i, takken.length));
+  const proef = new Bouw(), niets = new Bouw(); niets.droog = true; proef.lijst = []; proef.omg = B.omg = S.omg = omg; S.punten = []; takken.forEach((t, i) => TEKEN[soort](proef, niets, t, i, takken.length));
   const plekken = schik(proef.lijst, omg); B.weg = plekken.weg; g.userData.vlak = plekken.vlak; g.userData.klaar = plekken.klaar;
-  takken.forEach((t, i) => TEKEN[soort](B, S, t, i, takken.length)); takken.forEach((t, i) => bloem(B, S, soort, t, i, takken.length));
+  const heel = t => t.u && t.g >= .0799 && omg && omg.snij; takken.forEach((t, i) => { if (heel(t)) { const [x, z] = beginPlek(soort, t, i, takken.length); S.punten.push({ id: t.id, m: 0, p: V(x, POT.aarde + 1, z + .4) }); B.rd = S.rd = !!rodeTak(B, t); } TEKEN[soort](B, S, t, i, takken.length); B.rd = S.rd = false; }); takken.forEach((t, i) => bloem(B, S, soort, t, i, takken.length));
   /* binnenin de plant valt minder licht */
   if (STIJL.licht) for (const b of [B, S]) for (let i = 0; i < b.p.length; i += 3) { const d = Math.hypot(b.p[i], b.p[i + 2] * .8), y = b.p[i + 1], q = y > POT.aarde - 1 ? mix(.5, 1, zacht((d - 1) / 7 + (y - POT.aarde) / 26)) : mix(.72, 1, zacht((b.p[i + 2] - 6) / 4)); b.c[i] *= q; b.c[i + 1] *= q; b.c[i + 2] *= q; }
   /* in de corm radar: niets voor de pot laten hangen */
   if (omg && omg.kijk) for (const b of [B, S]) { const vr = i => b.p[i * 3 + 1] < POT.H + .3 && Math.abs(b.p[i * 3]) < 8 && b.p[i * 3 + 2] > 2 && Math.hypot(b.p[i * 3], b.p[i * 3 + 2]) > 5.2, ix = []; for (let i = 0; i < b.i.length; i += 3) if (!(vr(b.i[i]) || vr(b.i[i + 1]) || vr(b.i[i + 2]))) ix.push(b.i[i], b.i[i + 1], b.i[i + 2]); b.i = ix; }
-  const wind = omg && omg.wind; g.add(B.mesh(metWind(soort, wind)), S.mesh(metWind('stengel', wind))); return g;
+  g.userData.punten = S.punten; const wind = omg && omg.wind; g.add(B.mesh(metWind(soort, wind)), S.mesh(metWind('stengel', wind))); return g;
 }
 /* ---------- glas water met stekken: dezelfde stek als later in de pot, met wortels die groeien (w = 0 tot 1) ---------- */
 let glasDelen;
@@ -522,7 +528,7 @@ function glas(soort, stekken, wind) {
   /* onderaan zit een knolletje: bij de alocasia is dat de stek zelf, bij de zamioculcas groeit het terwijl hij wortelt */
   const knol = { zamio: { y: 2.3, r: w => .32 + .5 * zacht(w), k: ['#c9b184', '#a98c5e'] }, alocasia: { y: 7.3, r: () => 1.05, k: ['#8a6443', '#5f4129'] } }[soort];
   stekken.forEach((t, i) => {
-    const B = new Bouw(), S = new Bouw(), r = dobbel(t.id + 500), n = stekken.length, h = (i / n) * 2 * Math.PI + .5, d = n > 1 ? 1.5 : 0, x = Math.sin(h) * d, z = Math.cos(h) * d, k = new T3.Group(); B.vrij = S.vrij = true;
+    const B = new Bouw(), S = new Bouw(), r = dobbel(t.id + 500), n = stekken.length, h = (i / n) * 2 * Math.PI + .5, d = n > 1 ? 1.5 : 0, x = Math.sin(h) * d, z = Math.cos(h) * d, k = new T3.Group(); B.vrij = S.vrij = true; B.omg = S.omg = { l: 60, r: 60, glas: 1 };
     TEKEN[soort](B, S, { ...t, u: 0, glas: 1 }, soort === 'pothos' ? i * 2 % 5 : 0, 1); k.add(B.mesh(metWind(soort, wind)), S.mesh(metWind('stengel', wind))); k.position.set(x, -.7, z); G.add(k);
     /* begin van de stengel in de pottekening, zodat het stuk in het water er precies op aansluit */
     const start = S.p.length ? V(S.begin.x + x, S.begin.y - .7, S.begin.z + z) : V(x, 8.6, z), onder = knol ? V(x * (soort === 'zamio' ? -.6 : 1), knol.y, z * (soort === 'zamio' ? -.6 : 1)) : V(-x * .7, 2.1, -z * .7);
@@ -549,7 +555,18 @@ function bak(stekken, wind) {
   const wa = new T3.Mesh(bakDelen.water, gd.mWater), wd = new T3.Mesh(bakDelen.wand, gd.mWand), ra = new T3.Mesh(bakDelen.rand, gd.mRand), z = new T3.Mesh(schaduwGeo, schaduwMat); ra.rotation.x = Math.PI / 2; ra.position.y = 2.75; wa.renderOrder = 1; wd.renderOrder = 2; ra.renderOrder = 3; z.rotation.x = -Math.PI / 2; z.position.y = .06; z.scale.set(.74, .74, 1); G.add(z, wa, wd, ra); return G;
 }
 /* aantal nodes (knopen met een blad): daar hangt de verkoopprijs van af */
-const nodes = (s, t) => s === 'pothos' ? Math.floor(rankMaat(t).n) : s === 'monstera' ? Math.floor(1.5 + t.g * 5.6) : s === 'zamio' ? Math.floor(zamioN(t.g)) : s === 'calathea' || s === 'alocasia' ? (c => Math.floor(telBlad(c, t.g)))(s === 'calathea' ? CALA : ALO) : Math.floor(pileaN(t.g));
+const nodes = (s, t) => s === 'pothos' ? Math.floor(rankMaat(t).n) : s === 'monstera' ? Math.max(Math.floor(1.5 + t.g * 5.6), laatste(t) + 1) : s === 'zamio' ? Math.floor(zamioN(t.g)) - (t.weg || []).length : s === 'calathea' || s === 'alocasia' ? (c => Math.floor(telBlad(c, t.g)))(s === 'calathea' ? CALA : ALO) : Math.floor(pileaN(t.g));
+/* op hoeveel plekken je kunt knippen */
+const plekken = (s, t) => { if (s === 'pothos') { const m = rankMaat(t); return Math.max(0, Math.floor(m.n) - Math.max(2, m.kroon - 1)); } if (s === 'monstera') return Math.max(0, nodes(s, t) - 2); if (s === 'zamio') { let c = 0; if (nodes(s, t) > 2) for (let i = 0; i < zamioN(t.g) - 1.6; i++) if (!(t.weg || []).includes(i)) c++; return c; } return 0; };
+/* Knip boven blad m (of tak m bij een zamioculcas). Geeft terug hoe de plant verdergaat, hoe de stek eruitziet en hoeveel nodes hij heeft. */
+function knip(s, t, m, id) {
+  if (s === 'zamio') return { rest: { weg: [...(t.weg || []), m] }, stek: { g: .08, v: Math.min(13, m) || undefined }, n: 1 };
+  const n0 = s === 'pothos' ? rankMaat(t).n : 1.5 + t.g * 5.6, k = s === 'pothos' ? Math.floor(n0) - m : nodes(s, t) - (m + 1), nieuw = m + (s === 'pothos' ? .05 : .25), oud = (t.cut || []).map(c => [Math.min(c[0], m), c[1]]), cut = []; for (const c of [...oud, [m, n0 - nieuw]]) { const x = cut.find(q => q[0] === c[0]); x ? x[1] = +(x[1] + c[1]).toFixed(3) : cut.push([c[0], +c[1].toFixed(3)]); }
+  const g = s === 'pothos' ? (nieuw - 1.35) / (rankMaat(t).N - .9) : (nieuw - 1.5) / 5.6, sg = s === 'pothos' ? (k + .05 - 1.35) / (rankMaat({ id, g: .1 }).N - .9) : (k + .1 - 1.5) / 5.6;
+  return { rest: { g: g, cut }, stek: { g: Math.max(.01, sg), cut: [[s === 'pothos' ? k : k - 1, 2]], v: s === 'monstera' ? Math.min(9, m + 1 + (t.v || 0)) : undefined }, n: k };
+}
+/* van dichtbij krijgen bladeren hun dikte, van ver weg is dat niet te zien en kost het alleen batterij */
+const dikte = (o, aan) => o.traverse(m => { if (m.geometry && m.geometry.attributes.aLaag && m.material.alphaMap) m.geometry.instanceCount = aan ? 3 : 1; });
 const weg = g => g.traverse(o => { const vast = [glasDelen, bakDelen].flatMap(d => d ? [d.wand, d.water, d.rand] : []).concat(kijkDelen ? kijkDelen.in : []); if (o.geometry && !vast.includes(o.geometry) && o.geometry !== potGeo && o.geometry !== aardeGeo && o.geometry !== schaduwGeo) o.geometry.dispose(); });
-window.PLANT = { onder, kijkpot, bak, OUD, STIJL, nieuweWind, glas, rankMaat, rankWeg, nodes, Bouw, plant, pot, weg, POT, dobbel };
+window.PLANT = { plekken, knip, dikte, onder, kijkpot, bak, OUD, STIJL, nieuweWind, glas, rankMaat, rankWeg, nodes, Bouw, plant, pot, weg, POT, dobbel };
 })();

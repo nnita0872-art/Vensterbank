@@ -30,11 +30,12 @@ h2{font-size:18px;line-height:1.2;margin:0;font-weight:600}h3{font-size:15px;mar
 .breed::before{content:'+';display:grid;place-items:center;width:26px;height:26px;margin:9px;border-radius:50%;background:var(--card);font-size:18px;line-height:1;font-weight:500}
 .min::before{content:'−';background:#d9653f;color:#fff;width:22px;height:22px;margin:5px}.breed.min{width:32px;height:32px;min-height:0}.breed.bij{width:36px;height:40px;min-height:0}.bij::before{margin:7px 5px}
 .doel{position:absolute;translate:-50% -50%;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--card);color:var(--ink);font-style:normal;font-size:16px;line-height:1;font-weight:600;pointer-events:none}
+.knipk{position:absolute;translate:-50% -50%;width:34px;height:34px;min-height:0;padding:0;background:none}.knipk::before{content:'';display:block;width:14px;height:14px;margin:10px;border-radius:50%;background:#fffaf0;border:3px solid var(--btn);box-shadow:0 1px 4px #0005}.knipk.aan::before{background:#c8322a;border-color:#fff;width:18px;height:18px;margin:8px}
 .knolk{position:absolute;translate:-50% -50%;min-height:0;padding:0;border-radius:50%;background:none}.knolk:disabled{opacity:1}.knolk.rijp{border:3px solid var(--btn);animation:klop 1.6s ease-in-out infinite}@keyframes klop{50%{transform:scale(1.12)}}
 .pop{position:absolute;translate:-50% 0;font-weight:600;font-size:18px;background:var(--card);border-radius:10px;padding:2px 10px;pointer-events:none;animation:pop 1.5s ease-out forwards}
 @keyframes pop{70%{opacity:1}to{transform:translateY(-50px);opacity:0}}
 </style>
-<main id="stage"><div id="buiten"></div><canvas id="cv" aria-hidden="true"></canvas><div class="raster" id="raster0" hidden></div><div class="raster" id="raster1" hidden></div><i id="streep" hidden></i><div id="slots"></div><div id="bij"></div><div id="knollen"></div><div id="doel"></div><div id="min"></div></main>
+<main id="stage"><div id="buiten"></div><canvas id="cv" aria-hidden="true"></canvas><div class="raster" id="raster0" hidden></div><div class="raster" id="raster1" hidden></div><i id="streep" hidden></i><div id="slots"></div><div id="bij"></div><div id="knollen"></div><div id="knips"></div><div id="doel"></div><div id="min"></div></main>
 <style>
 header{isolation:isolate;position:absolute;inset:0 8px auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;pointer-events:none;color:var(--op)}
 body:has(#uit:not([hidden])) header::before{content:'';position:absolute;inset:-4px -8px -26px;background:linear-gradient(var(--bg) 35%,transparent);z-index:-1;pointer-events:none}
@@ -71,5 +72,5 @@ input[type=range]{flex:1;height:44px;margin:0;appearance:none;-webkit-appearance
 #reset{margin-left:-8px}input[type=email]{flex:1;font:inherit;color:inherit;background:var(--soft);border:0;border-radius:14px;height:44px;padding:0 14px}#loginfout:empty{display:none}
 </style>
 <section id="panel" aria-label="Keuzes" hidden></section>
-<script src="three.min.js"></script><script src="planten.js?v=8729100"></script><script src="koppeling.js?v=8729100"></script><script src="spel.js?v=8729100"></script>
+<script src="three.min.js"></script><script src="planten.js?v=8727020"></script><script src="koppeling.js?v=8727020"></script><script src="spel.js?v=8727020"></script>
 </body></html>
