@@ -313,11 +313,14 @@ function waai(t, dt) {
   groepen.forEach((g, i) => { const q = st.pots[i]; if (!g || !q || !(q.p || q.glas)) return; const w = windVan(q), u = w.u, o = g.o.position; if (snij && sel === i) { u.uZ.value.set(0, 0, 0); u.uZ2.value.set(0, 0, 0); u.uF.value = 0; return; }
     /* de windvlaag trekt van links naar rechts langs de planten */
     const fase = t - (o.x + 60) * 9 * vlaag.kant, x = (fase - vlaag.begin) / vlaag.duur, zacht = rustig.matches || x <= 0 || x >= 1 ? 0 : Math.sin(x * Math.PI) ** 2 * vlaag.kracht, duw = zacht * (.6 + .5 * Math.sin(T * 1.9 + i * 1.3) + .3 * Math.sin(T * 3.7 + i * 2.1));
-    if (!w.p) w.p = o.clone(); const snel = o.clone().sub(w.p).divideScalar(dt), rem = snel.clone().sub(w.pv).divideScalar(dt); w.p.copy(o); w.pv.copy(snel);
-    const slap = q.p && (HANGT[q.p.s]), k = slap ? 20 : 62, c = slap ? 2 : 3.4, uit = slap ? 9 : 5.6, z = u.uZ.value, kr = new THREE.Vector3(duw * vlaag.kant * k * 1.5, 0, duw * k * .55);
-    if (!rustig.matches) kr.addScaledVector(rem.clampLength(0, 1000), slap ? -.36 : -.34);
-    for (let n = 0; n < 2; n++) { w.v.addScaledVector(kr.clone().addScaledVector(z, -k).addScaledVector(w.v, -c), dt / 2); z.addScaledVector(w.v, dt / 2); } if (z.length() > uit) { z.setLength(uit); w.v.multiplyScalar(.6); }
-    u.uZ2.value.lerp(z, 1 - Math.exp(-dt * (slap ? 6 : 14))); const vaart = w.v.length(), doelF = zacht * .55 + Math.min(.9, vaart * .03); u.uF.value += (doelF - u.uF.value) * (1 - Math.exp(-dt * 5)); u.uT.value = T % 1000;
+    if (!w.p) w.p = o.clone(); const snel = o.clone().sub(w.p).divideScalar(dt); w.p.copy(o);
+    /* Een hangende rank is een slinger: hij blijft achter, zwaait door en komt in een paar tellen tot rust. De punt volgt de rank met een eigen veer en slaat dus iets later en verder uit.
+       Hoe verder hij uitwijkt, hoe harder hij terugtrekt; zo buigt hij zacht af in plaats van ergens tegenaan te lopen. Stevige planten bewegen korter en sneller. */
+    const slap = !!(q.p && HANGT[q.p.s]), k = slap ? 58 : 150, c = slap ? 2.7 : 5, uit = slap ? 19 : 8, k2 = slap ? 105 : 260, c2 = slap ? 7.5 : 16, z = u.uZ.value, z2 = u.uZ2.value, wind = new THREE.Vector3(duw * vlaag.kant * 1.5, 0, duw * .55); w.v2 = w.v2 || new THREE.Vector3();
+    if (!rustig.matches) { const stoot = snel.clone().sub(w.pv0 || snel).clampLength(0, 260); w.v.addScaledVector(stoot, slap ? -.62 : -.3); } w.pv0 = snel.clone();
+    const n = Math.ceil(dt / .012), h = dt / n; for (let a = 0; a < n; a++) { const stijf = 1 + z.lengthSq() / (uit * uit); w.v.addScaledVector(wind, k * h).addScaledVector(z, -k * stijf * h).addScaledVector(w.v, -c * h); z.addScaledVector(w.v, h); w.v2.addScaledVector(z2.clone().sub(z), -k2 * h).addScaledVector(w.v2, -c2 * h); z2.addScaledVector(w.v2, h); }
+    z.clampLength(0, uit * 1.5); z2.clampLength(0, uit * 1.7);
+    const vaart = w.v.length(), doelF = zacht * .55 + Math.min(slap ? 1.1 : .9, vaart * (slap ? .008 : .014)); u.uF.value += (doelF - u.uF.value) * (1 - Math.exp(-dt * 9)); w.t = (w.t === undefined ? T % 1000 : w.t) + dt * (1 + Math.min(1.6, vaart * .016)); u.uT.value = w.t;
     if (zacht > .002 || vaart > .12 || z.length() > .04 || u.uF.value > .008) druk = true; });
   return druk;
 }
@@ -331,7 +334,7 @@ function lus(t) {
   if (sleep && sleep.pot) { const w = stage.clientWidth, e = sleep.nu < 44 ? -1 : sleep.nu > w - 44 ? 1 : 0; if (e) { pan += e * .9; klemPan(); if (Math.abs(doel.x - pan) > .01 && rand(1) - rand(-1) > 116) { doel.x = pan; volg(); bezig = true; } } }
   for (const k in doel) { const d = doel[k] - view[k]; if (Math.abs(d) > .002) { view[k] += Math.abs(d) < .02 && k !== 'o' ? d : d * f; bezig = true; } }
   if (loep.uit) { loep.z += (1 - loep.z) * f; loep.x *= 1 - f; loep.y *= 1 - f; if (loep.z < 1.01) { loep.z = 1; loep.x = loep.y = 0; loep.uit = false; } bezig = true; }
-  const dt = Math.min(.034, Math.max(.004, (t - laatst) / 1000)); if (st && bouwPotten()) bezig = true; if (st && ringen(t)) bezig = true; if (st && legNaast(t)) bezig = true; if (snij && !snij.k) snijKader(); if (st && glij(dt)) bezig = true;
+  const dt = Math.min(.1, Math.max(.004, (t - laatst) / 1000)); if (st && bouwPotten()) bezig = true; if (st && ringen(t)) bezig = true; if (st && legNaast(t)) bezig = true; if (snij && !snij.k) snijKader(); if (st && glij(dt)) bezig = true;
   /* wind op 30 beelden per seconde is genoeg en spaart je batterij */
   if (st && (bezig || t - laatst > 30)) { laatst = t; if (waai(t, dt)) bezig = true; }
   if (bezig || vuil) { vuil = false; camera(); R.render(scene, cam); plaatsKnoppen(); }
@@ -405,7 +408,7 @@ stage.addEventListener('pointermove', e => { if (!sleep || e.pointerId !== sleep
 const terugzetten = b => b.forEach(([q, r, x]) => { q.r = r; q.x = x; });
 function volg() { const s = sleep, g = groepen[s.i]; if (!g) return; s.begin = s.begin || st.pots.map(q => [q, q.r, q.x]); const q0 = st.pots[s.i], wx = wereldX(s.nu), wy = wereldY(s.ny);
   if (s.ox === undefined) { const l = plek(s.i); s.ox = Math.max(-8, Math.min(8, wereldX(s.x) - l.x)); s.oy = Math.max(0, Math.min(40, wereldY(s.y) - l.y)); }
-  const px = wx - s.ox, py = wy - s.oy, r = px < rand(-1) - 4 || px > rand(1) + 4 ? undefined : rijen().filter(r => { const m = s.rij === r ? 5 : 0; /* iets ruimer als hij er al op staat, anders flikkert het op de grens */ return py > st.h[r] - 10 - m && py < st.h[r] + 15 + m; }).sort((a, b) => Math.abs(py - st.h[a]) - Math.abs(py - st.h[b]))[0], x = Math.max(laag(q0), Math.min(hoogst(q0), snap(px))), vak = r === undefined ? 'vrij' : r + ':' + x;
+  const px = wx - s.ox, py = wy - s.oy, r = px < rand(-1) - 4 || px > rand(1) + 4 ? undefined : rijen().filter(r => { const m = s.rij === r ? 4 : 0; /* iets ruimer als hij er al op staat, anders flikkert het op de grens */ return py > st.h[r] - 5 - m && py < st.h[r] + 6 + m; }).sort((a, b) => Math.abs(py - st.h[a]) - Math.abs(py - st.h[b]))[0], x = Math.max(laag(q0), Math.min(hoogst(q0), snap(px))), vak = r === undefined ? 'vrij' : r + ':' + x;
   s.rij = r; if (s.vak !== vak) { s.vak = vak; s.vrij = r === undefined; terugzetten(s.begin); if (s.vrij) s.past = s.hoog = false; else { s.past = hoogVan(q0) <= ruimte(r) + 1 && zetNeer(s.i, r, x) && st.pots.every(q => hoogVan(q) <= ruimte(q.r) + 1 || q.r === s.begin.find(b => b[0] === q)[1]); s.hoog = hoogVan(q0) > ruimte(r) + 1; if (!s.past) terugzetten(s.begin); if (s.past && navigator.vibrate) try { navigator.vibrate(8); } catch (_) {} } }
   glijNaar(); const l = plek(s.i); g.doel = s.vrij ? new THREE.Vector3(px, Math.max(py, -60), 14) : s.past ? new THREE.Vector3(l.x, l.y + 1.2, 4) : new THREE.Vector3(x, st.h[r] + 6, 14); schaduw(); }
 /* ===== Zelf indelen: potten staan vrij op een raster ===== */
