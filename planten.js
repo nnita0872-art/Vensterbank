@@ -143,6 +143,7 @@ class Bouw {
       const y1 = Math.sin(q * t) / q; z -= (1 - Math.cos(q * t)) / q;
       z += f * Math.abs(x) - cup * (x * x + t * t) / L + rp * Math.sin(v * 13 + fase + (u > 0 ? 1.7 : 0)) * u * u * 4 * W;
       if (kr) { const h = Math.atan2(t, x), d = (x * x + t * t) / (L * L) * 4; z += kr * L * d * (.6 * Math.sin(h * 2 + fase * 2) + .4 * Math.sin(h * 3 + fase * 5) + .25 * Math.sin(h * 7 + fase * 3)) - .02 * L * Math.exp(-d * 14); }
+      if (this.rd) (this.rood = this.rood || new Set()).add(this.p.length / 3);
       this.p.push(at.x + X.x * x1 + T.x * y1 + N.x * z, at.y + X.y * x1 + T.y * y1 + N.y * z, at.z + X.z * x1 + T.z * y1 + N.z * z);
       const m = .004; this.u.push(vak[0] + vak[2] * mix(m, 1 - m, i / nu), 1 - (vak[1] + vak[2] * mix(m, 1 - m, v))); this.c.push(...(vlek && v > .8 ? meng(tint, [tint[0] * 1.9, tint[1] * .75, tint[2] * .5], zacht((v - .8) * 5)) : tint)); this.w.push(o.gew === undefined ? this.hoogGew(at) : o.gew, Math.hypot(t, x) * .1, fase * 3);
       if (i < nu && j < nv) { const a = b + j * (nu + 1) + i, d = a + nu + 1; this.i.push(a, a + 1, d, a + 1, d + 1, d); }
@@ -156,11 +157,14 @@ class Bouw {
     for (let j = 0; j < n; j++) {
       const d = pt[Math.min(n - 1, j + 1)].clone().sub(pt[Math.max(0, j - 1)]).normalize(); if (Math.abs(d.dot(ref)) > .95) ref = V(0, 0, 1);
       const x = ref.clone().addScaledVector(d, -ref.dot(d)).normalize(), y = d.clone().cross(x), r = straal(j / (n - 1)), _ = ref = x;
-      for (let i = 0; i < m; i++) { const c = this.rd ? ROOD : kleur(j / (n - 1), i), h = i / m * 2 * Math.PI, cs = Math.cos(h) * r, sn = Math.sin(h) * r;
+      for (let i = 0; i < m; i++) { const c = this.rd ? ROOD : kleur(j / (n - 1), i); if (c === ROOD) (this.rood = this.rood || new Set()).add(this.p.length / 3); const h = i / m * 2 * Math.PI, cs = Math.cos(h) * r, sn = Math.sin(h) * r;
         this.p.push(pt[j].x + x.x * cs + y.x * sn, pt[j].y + x.y * cs + y.y * sn, pt[j].z + x.z * cs + y.z * sn); this.u.push(0, 0); this.c.push(...c); this.w.push(gew ? gew(j / (n - 1)) : this.hoogGew(pt[j]), 0, 0);
         if (j < n - 1) { const a = b + j * m + i, e = b + j * m + (i + 1) % m; this.i.push(a, e, a + m, e, e + m, a + m); } }
     }
   }
+  /* het rood gekozen stuk apart: dat wordt als laatste getekend, dwars door de bladeren ervoor heen */
+  roodMesh(m) { if (!this.rood) return null; const R = this.rood, vast = [], rood = []; for (let i = 0; i < this.i.length; i += 3) { const d = this.i.slice(i, i + 3); (d.every(q => R.has(q)) ? rood : vast).push(...d); }
+    const a = m.geometry, g = new T3.InstancedBufferGeometry(); for (const k in a.attributes) g.setAttribute(k, a.attributes[k]); g.instanceCount = 1; g.setIndex(rood); a.setIndex(vast); const o = new T3.Mesh(g, m.material); o.frustumCulled = false; o.renderOrder = 6; return o; }
   mesh(mat) { const g = new T3.InstancedBufferGeometry(); g.setAttribute('aLaag', new T3.InstancedBufferAttribute(new Float32Array([0, .5, 1]), 1)); g.instanceCount = 1; g.setAttribute('position', new T3.Float32BufferAttribute(this.p, 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new T3.Float32BufferAttribute(this.c, 3)); g.setAttribute('aW', new T3.Float32BufferAttribute(this.w, 3)); g.setIndex(this.i); g.computeVertexNormals(); const m = new T3.Mesh(g, mat); m.castShadow = m.receiveShadow = true; return m; }
 }
 const boog = (a, b, c, n = 7) => { const o = []; for (let i = 0; i <= n; i++) { const t = i / n, s = 1 - t; o.push(V(s * s * a.x + 2 * s * t * b.x + t * t * c.x, s * s * a.y + 2 * s * t * b.y + t * t * c.y, s * s * a.z + 2 * s * t * b.z + t * t * c.z)); } return o; };
@@ -608,7 +612,8 @@ function plant(soort, takken, omg) {
   if (STIJL.licht) for (const b of [B, S]) for (let i = 0; i < b.p.length; i += 3) { const d = Math.hypot(b.p[i], b.p[i + 2] * .8), y = b.p[i + 1], q = y > POT.aarde - 1 ? mix(.5, 1, zacht((d - 1) / 7 + (y - POT.aarde) / 26)) : mix(.72, 1, zacht((b.p[i + 2] - 6) / 4)); b.c[i] *= q; b.c[i + 1] *= q; b.c[i + 2] *= q; }
   /* in de corm radar: niets voor de pot laten hangen */
   if (omg && omg.kijk) for (const b of [B, S]) { const vr = i => b.p[i * 3 + 1] < POT.H + .3 && (b.p[i * 3 + 2] > 2 || Math.hypot(b.p[i * 3], b.p[i * 3 + 2]) > 6.6) && Math.hypot(b.p[i * 3], b.p[i * 3 + 2]) > 5.2, ix = []; for (let i = 0; i < b.i.length; i += 3) if (!(vr(b.i[i]) || vr(b.i[i + 1]) || vr(b.i[i + 2]))) ix.push(b.i[i], b.i[i + 1], b.i[i + 2]); b.i = ix; }
-  g.userData.punten = S.punten; const wind = omg && omg.wind; g.add(B.mesh(metWind(soort, wind)), S.mesh(metWind('stengel', wind))); return g;
+  g.userData.punten = S.punten; const wind = omg && omg.wind; const ms = [B.mesh(metWind(soort, wind)), S.mesh(metWind('stengel', wind))]; g.add(...ms);
+  const rood = [B, S].map((b, i) => b.roodMesh(ms[i])).filter(Boolean); if (rood.length) { rood[0].renderOrder = 5; rood[0].onBeforeRender = r => r.clearDepth(); g.add(...rood); } return g;
 }
 /* ---------- glas water met stekken: dezelfde stek als later in de pot, met wortels die groeien (w = 0 tot 1) ---------- */
 let glasDelen;
