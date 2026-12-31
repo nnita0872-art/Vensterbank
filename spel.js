@@ -207,24 +207,25 @@ function lus(t) {
 }
 
 /* ===== Aanraken: tikken = kiezen, slepen = pot verplaatsen; ingezoomd slepen = rondkijken ===== */
-const slots = () => { if ($('slots').childElementCount !== st.pots.length) $('slots').innerHTML = st.pots.map((_, i) => `<button id="s${i}" data-i="${i}"><i class="wortel" hidden><b></b></i><i class="greep"></i></button>`).join(''); };
+const slots = () => { if ($('slots').childElementCount !== st.pots.length) $('slots').innerHTML = st.pots.map((_, i) => `<button id="s${i}" data-i="${i}"><i class="wortel" hidden><b></b></i></button>`).join(''); };
 function plaatsKnoppen() {
   plaatsBuiten(); slots(); const zoom = sel != null && !moving;
   for (let i = 0; i < st.pots.length; i++) { const l = plek(i), [x0, y1] = scherm(l.x - 12, l.y, 6), [x1, y0] = scherm(l.x + 12, l.y + 11, 6), b = $('s' + i), e = b.style, q = st.pots[i].p; e.left = x0 + 'px'; e.top = y0 + 'px'; e.width = x1 - x0 + 'px'; e.height = y1 - y0 + 'px'; e.fontSize = Math.max(14, Math.min(34, (y1 - y0) * .5)) + 'px';
-    b.className = (q ? '' : 'leeg') + (zoom ? ' dicht' : '') + (sleep && sleep.greep && sleep.i === i ? ' vast' : ''); b.setAttribute('aria-label', `Pot ${i + 1}: ` + (q ? SOORTEN[q.s].naam : st.pots[i].glas ? 'glas met stekken' : 'leeg')); }
+    b.className = (q ? '' : 'leeg') + (zoom ? ' dicht' : ''); b.setAttribute('aria-label', `Pot ${i + 1}: ` + (q ? SOORTEN[q.s].naam : st.pots[i].glas ? 'glas met stekken' : 'leeg')); }
   balken();
   /* raster laten zien zolang je sleept, en plusjes waar nog een pot past */
-  const bezigMet = sleep && (sleep.greep || sleep.pot); [0, 1].forEach(r => { const e = $('raster' + r); e.hidden = !bezigMet; if (bezigMet) { const y = r ? 0 : RIJ, a = linksMin() - RASTER / 2, b = rechtsMax() + RASTER / 2, [x0, y0] = scherm(a, y - .4, 8), [x1] = scherm(b, y - .4, 8); e.style.left = x0 + 'px'; e.style.width = x1 - x0 + 'px'; e.style.top = y0 + 'px'; e.style.backgroundSize = (x1 - x0) / ((b - a) / RASTER) + 'px 100%'; } });
+  const bezigMet = sleep && sleep.pot; [0, 1].forEach(r => { const e = $('raster' + r); e.hidden = !bezigMet; if (bezigMet) { const y = r ? 0 : RIJ, a = linksMin() - RASTER / 2, b = rechtsMax() + RASTER / 2, [x0, y0] = scherm(a, y - .4, 8), [x1] = scherm(b, y - .4, 8); e.style.left = x0 + 'px'; e.style.width = x1 - x0 + 'px'; e.style.top = y0 + 'px'; e.style.backgroundSize = (x1 - x0) / ((b - a) / RASTER) + 'px 100%'; } });
+  /* streepje onder de stip waar de pot komt te staan */
+  $('streep').hidden = !(bezigMet && sleep.past); if (bezigMet && sleep.past) { const l = plek(sleep.i), [x, y] = scherm(l.x, l.y - .4, 8); $('streep').style.left = x + 'px'; $('streep').style.top = y + 'px'; }
   const open = zoom || bezigMet || kaart === 'shop' ? [] : gaten(), sl = open.map(o => o.r + ':' + o.x).join(); if ($('bij').dataset.k !== sl) { $('bij').dataset.k = sl; $('bij').innerHTML = open.map(o => `<button class="breed bij" data-r="${o.r}" data-x="${o.x}" aria-label="Extra pot neerzetten"></button>`).join(''); } open.forEach((o, i) => { const [x, y] = scherm(o.x, (o.r ? 0 : RIJ) + 4, 0), e = $('bij').children[i].style; e.left = x + 'px'; e.top = y + 'px'; });
   for (const [id, z] of [['uitL', -1], ['uitR', 1]]) { const [x, y] = scherm(rand(z) + z * 3.5, 58, -9), e = $(id); e.hidden = zoom || moving || kaart === 'shop' || st.l + st.r >= MAX_UITBREIDING; e.style.left = Math.max(22, Math.min(stage.clientWidth - 22, x)) + 'px'; e.style.top = y + 'px'; e.style.opacity = x < -30 || x > stage.clientWidth + 30 ? 0 : 1; e.style.pointerEvents = x < -30 || x > stage.clientWidth + 30 ? 'none' : 'auto'; } }
 /* balkje onder elk glas: hoe ver de wortels zijn */
 function balken() { st.pots.forEach((q, i) => { const b = $('s' + i); if (!b) return; const e = b.firstChild; e.hidden = !q.glas; if (q.glas) { const w = Math.min(...q.glas.k.map(k => k.w)); e.firstChild.style.width = w * 100 + '%'; e.classList.toggle('klaar', w >= 1); } }); }
 function raak(x, y) { let best = null, bd = 1e9; for (let i = 0; i < st.pots.length; i++) { const l = plek(i), [a, b] = scherm(l.x - KOL / 2, l.y - 4, 5), [c, d] = scherm(l.x + KOL / 2, l.y + 43, 0); if (x >= a && x <= c && y >= d && y <= b) { const m = Math.abs(x - (a + c) / 2); if (m < bd) { bd = m; best = i; } } } return best; }
 const punt = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-stage.addEventListener('pointerdown', e => { if (e.target.closest('#uit,#toast,#uitL,#uitR,.bij') || !R || sleep) return; const [x, y] = punt(e); const gr = e.target.closest('.greep'); if (gr) { const i = +gr.parentNode.dataset.i; advance(); sleep = { greep: true, i, id: e.pointerId, af: wereldX(x) - st.pots[i].x }; vuil = true; try { stage.setPointerCapture(e.pointerId); } catch (_) {} return; }
-  const i0 = raak(x, y); /* een lege pot pak je bij de pot zelf vast, niet in de lucht erboven */
+stage.addEventListener('pointerdown', e => { if (e.target.closest('#uit,#toast,#uitL,#uitR,.bij') || !R || sleep) return; const [x, y] = punt(e); const i0 = raak(x, y); /* een lege pot pak je bij de pot zelf vast, niet in de lucht erboven */
   sleep = { x, y, i: i0, opPot: i0 != null && y > scherm(plek(i0).x, plek(i0).y + 14, 0)[1], id: e.pointerId, o: doel.o, p: pan, nu: x, pot: false, weg: false }; try { stage.setPointerCapture(e.pointerId); } catch (_) {} });
-stage.addEventListener('pointermove', e => { if (!sleep || e.pointerId !== sleep.id) return; const [x, y] = punt(e); if (sleep.greep) { if (schuif(sleep.i, wereldX(x) - sleep.af)) glijNaar(); vuil = true; return; } const dx = x - sleep.x, dy = y - sleep.y; if (!sleep.weg && Math.hypot(dx, dy) < 8) return; sleep.weg = true;
+stage.addEventListener('pointermove', e => { if (!sleep || e.pointerId !== sleep.id) return; const [x, y] = punt(e); const dx = x - sleep.x, dy = y - sleep.y; if (!sleep.weg && Math.hypot(dx, dy) < 8) return; sleep.weg = true;
   if (sel != null && !moving) { doel.o = Math.max(-.95, Math.min(.95, sleep.o - dx * .006)); return; }
   sleep.nu = x; sleep.ny = y; if (moving || !sleep.pot && !(sleep.i != null && (st.pots[sleep.i].p || st.pots[sleep.i].glas || sleep.opPot))) { pan = sleep.p - dx / stage.clientWidth * zichtHoog(view.h, view.w, view.s) * cam.aspect; klemPan(); if (rand(1) - rand(-1) > 116) doel.x = view.x = pan; vuil = true; return; }
   sleep.pot = true; volg(); });
@@ -252,7 +253,7 @@ function gaten() { const uit = []; for (const r of [0, 1]) { const xs = [linksMi
 const glijNaar = () => groepen.forEach((g, i) => { if (g && st.pots[i]) { const l = plek(i); if (Math.abs(g.o.position.x - l.x) + Math.abs(g.o.position.y - l.y) + Math.abs(g.o.position.z) > .01) g.doel = new THREE.Vector3(l.x, l.y, 0); } });
 const wereldX = x => { const v = new THREE.Vector3(x / stage.clientWidth * 2 - 1, 0, .5).unproject(cam).sub(cam.position); return cam.position.x - v.x * (cam.position.z - 3) / v.z; };
 const wereldY = y => { const v = new THREE.Vector3(0, 1 - y / stage.clientHeight * 2, .5).unproject(cam).sub(cam.position); return cam.position.y - v.y * cam.position.z / v.z; };
-function los(e, stop) { if (!sleep || e.pointerId !== sleep.id) return; const s = sleep; sleep = null; const [x, y] = punt(e); if (s.greep) { acted(); return; }
+function los(e, stop) { if (!sleep || e.pointerId !== sleep.id) return; const s = sleep; sleep = null; const [x, y] = punt(e); 
   if (s.pot) { if (stop && s.begin) terugzetten(s.begin); else { advance(); if (s.past) acted(); else toast('Daar is geen ruimte meer'); } glijNaar(); vuil = true; return; }
   if (s.weg || stop) return; s.i == null ? dicht() : tap(s.i); }
 stage.addEventListener('pointerup', e => los(e)); stage.addEventListener('pointercancel', e => los(e, true));

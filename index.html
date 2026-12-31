@@ -22,7 +22,8 @@ h2{font-size:18px;line-height:1.2;margin:0;font-weight:600}h3{font-size:15px;mar
 #buiten stop{stop-color:light-dark(#8fd3f4,#2a3a78)}#buiten stop+stop{stop-color:light-dark(#e4f6fb,#c77f9a)}.maan{fill:light-dark(#fff3b8,#f7f0d5)}.wolk{fill:light-dark(#fffdf6,#d9cfe8);opacity:.72;animation:drijf 60s linear infinite alternate}.ver{fill:light-dark(#b9d9e0,#6d5a92)}.dicht{fill:light-dark(#8dbcc8,#4a3d75)}.ruit{fill:light-dark(#fff6cf,#ffd98a)}
 @keyframes drijf{from{transform:translateX(-110px)}to{transform:translateX(200px)}}
 #slots button{position:absolute;background:none;pointer-events:none;border-radius:14px;padding:0;min-height:0}
-.greep{position:absolute;left:50%;top:100%;translate:-50% 0;width:max(44px,46%);height:34px;pointer-events:auto;cursor:ew-resize;touch-action:none}.greep::before{content:'';position:absolute;left:50%;top:13px;translate:-50% 0;width:22px;height:9px;border-radius:5px;background:#fffaf0;opacity:.5;box-shadow:0 1px 3px #0004}.greep:hover::before,.vast .greep::before{opacity:1;width:28px}.wortel:not([hidden])+.greep::before{top:17px}.dicht .greep{display:none}
+
+#streep{position:absolute;width:3px;height:20px;margin:7px 0 0 -1.5px;border-radius:2px;background:var(--btn);pointer-events:none}
 .raster{position:absolute;height:9px;pointer-events:none;background:radial-gradient(circle,#fffaf0cc 1.6px,transparent 2px) 0 0/10px 100%}
 .wortel{position:absolute;left:6%;right:6%;top:calc(100% + 5px);height:7px;border-radius:9px;background:#fffaf0;overflow:hidden}.wortel b{display:block;height:100%;background:#6cc4f2;border-radius:9px}.wortel.klaar b{background:#5fbf5a}
 .breed{position:absolute;translate:-50% -50%;width:44px;height:44px;padding:0;background:none}
@@ -30,7 +31,7 @@ h2{font-size:18px;line-height:1.2;margin:0;font-weight:600}h3{font-size:15px;mar
 .pop{position:absolute;translate:-50% 0;font-weight:600;font-size:18px;background:var(--card);border-radius:10px;padding:2px 10px;pointer-events:none;animation:pop 1.5s ease-out forwards}
 @keyframes pop{70%{opacity:1}to{transform:translateY(-50px);opacity:0}}
 </style>
-<main id="stage"><div id="buiten"></div><canvas id="cv" aria-hidden="true"></canvas><div class="raster" id="raster0" hidden></div><div class="raster" id="raster1" hidden></div><div id="slots"></div><div id="bij"></div>
+<main id="stage"><div id="buiten"></div><canvas id="cv" aria-hidden="true"></canvas><div class="raster" id="raster0" hidden></div><div class="raster" id="raster1" hidden></div><i id="streep" hidden></i><div id="slots"></div><div id="bij"></div>
 <button id="uitL" class="breed" aria-label="Raam links breder maken" hidden></button><button id="uitR" class="breed" aria-label="Raam rechts breder maken" hidden></button></main>
 <style>
 header{isolation:isolate;position:absolute;inset:0 8px auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;pointer-events:none;color:var(--op)}
@@ -63,5 +64,5 @@ input[type=range]{flex:1;height:44px;margin:0;appearance:none;-webkit-appearance
 #reset{margin-left:-8px}input[type=email]{flex:1;font:inherit;color:inherit;background:var(--soft);border:0;border-radius:14px;height:44px;padding:0 14px}#loginfout:empty{display:none}
 </style>
 <section id="panel" aria-label="Keuzes" hidden></section>
-<script src="three.min.js"></script><script src="planten.js?v=3"></script><script src="koppeling.js?v=2"></script><script src="spel.js?v=2"></script>
+<script src="three.min.js"></script><script src="planten.js?v=4"></script><script src="koppeling.js?v=2"></script><script src="spel.js?v=2"></script>
 </body></html>
