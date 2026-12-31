@@ -250,7 +250,7 @@ function pileaPlant(B, S, r, x, z, g, maat, scheef) {
     const el = mix(80, -6, Math.pow(oud, .8)) * D + (k2 - .5) * .25, pl = maat * (.4 + 9.3 * zacht(a / 7.5)) * (.55 + .45 * g) * (.82 + k3 * .36);
     const ed = hd.clone().multiplyScalar(Math.cos(el)).add(V(0, Math.sin(el), 0)), E = P.clone().addScaledVector(ed, pl); E.y = Math.max(E.y - pl * .06, POT.H + .6 - 3 * zacht((Math.hypot(E.x, E.z) - POT.R - .5) / 2));
     const gP = B.hoogGew(P); if (a < 7) vlies(S, P, hd.clone().multiplyScalar(.5).add(V(0, 1, 0)), .75 * maat, a * .8, gP, .1 * maat);
-    const steel = () => S.buis(boog(P, P.clone().addScaledVector(hd, pl * .38 * Math.cos(el)).add(V(0, pl * (.5 * Math.sin(el) + .2), 0)), E, 7), () => maat * .1 + .02, t => meng(lin('#9a7a55'), lin('#a3bd6c'), klem(t * 2)), 5, t => gP + pl * .012 * t);
+    const steel = () => S.buis(boog(P, P.clone().addScaledVector(hd, pl * .38 * Math.cos(el)).add(V(0, pl * (.5 * Math.sin(el) + .2), 0)), E, 7), () => (maat * .1 + .02) * Math.min(1, lft * 3), t => meng(lin('#9a7a55'), lin('#a3bd6c'), klem(t * 2)), 5, t => gP + pl * .012 * t);
     const nel = mix(84, 34, Math.pow(oud, .9)) * D, jr = 1 - zacht((a - .15) / 1.5), nn = hd.clone().multiplyScalar(Math.cos(nel)).add(V(k4 * .3 - .15, Math.sin(nel), .32)), L = lft * maat * (.5 + 5.2 * rijp) * (.62 + .38 * g) * (.84 + k3 * .28);
     E.add(B.blad({ at: E, T: hd.clone().multiplyScalar(.7).add(V(0, -.8, 0)), N: nn, L, W: L * mix(.97, .5, zacht(jr)), rol: .5 * zacht(jr), gew: gP + pl * .012, att: .37, nu: 8, nv: 8, tint: tintje(r, (1 - zacht((a - .5) / 3.5)) * .8), bol: mix(-.35, .22, zacht(a / 3)), golf: .012, fase: k4 * 6 })); steel();
   }
@@ -344,6 +344,60 @@ function zamio(B, S, tak, nr) {
   if (!tak.glas) { const R = 1.3 + 1.9 * klem(tak.g), h = .8 + .7 * klem(tak.g); S.buis(Array.from({ length: 9 }, (_, q) => V(x, POT.aarde - .55 + (h + .35) * q / 8, z)), q => R * Math.sqrt(Math.max(.003, 1 - q * q)), (q, k) => meng(lin('#8d744c'), lin('#5f4a30'), hak(Math.round(q * 8), k) * .8), 14, () => 0); }
 }
 
+/* ---------- bloemen: alleen bij volwassen planten, en niet bij elke plant. Epipremnum aureum bloeit in het echt niet, dus die krijgt er geen. ---------- */
+const bol = (S, p, R, h, k1, k2, gew = 0, m = 10) => S.buis(Array.from({ length: 9 }, (_, q) => V(p.x, p.y - h / 2 + h * q / 8, p.z)), q => R * Math.sqrt(Math.max(.004, 1 - Math.pow(q * 2 - 1, 2))), (q, k) => meng(lin(k1), lin(k2), hak(Math.round(q * 8) * 3, k)), m, () => gew);
+/* schutblad om een bloeikolf: een kapje dat aan de voorkant opengaat en in een punt uitloopt */
+function schutblad(S, P, as, L, R, open, k1, k2, gew) {
+  const b = S.p.length / 3, nu = 14, nv = 12, d = as.clone().normalize(), z = V(0, 0, 1).addScaledVector(d, -d.z).normalize(), x = d.clone().cross(z), a1 = lin(k1), a2 = lin(k2);
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const t = j / nv, u = i / nu * 2 - 1, wijd = Math.PI * (1 - open * .42), h = Math.PI + u * wijd, r = R * Math.pow(Math.sin(Math.PI * Math.min(1, t * .86 + .1)), .75) * (1 + open * .35 * t) * (1 - Math.pow(t, 6) * .9), q = P.clone().addScaledVector(d, L * (t + .1 * t * t)).addScaledVector(z, Math.cos(h) * r - open * L * .1 * t * t).addScaledVector(x, Math.sin(h) * r);
+    S.p.push(q.x, q.y, q.z); S.u.push(0, 0); S.c.push(...meng(a1, a2, klem(1 - t * 1.6))); S.w.push(gew, 0, 0); if (i < nu && j < nv) { const e = b + j * (nu + 1) + i, f = e + nu + 1; S.i.push(e, e + 1, f, e + 1, f + 1, f); } }
+}
+function aronskelk(S, voet, as, steel, L, R, q, open, kl, gew) { const top = voet.clone().addScaledVector(as, steel * q), m = voet.clone().lerp(top, .5).add(V(0, steel * .08, 0)); S.buis(boog(voet, m, top, 8), t => mix(.2, .15, t) * R * .8 * (.4 + .6 * q), () => lin(kl.steel), 7, () => gew); schutblad(S, top, as, L * q, R * q, open, kl.blad, kl.voet, gew);
+  const e = top.clone().addScaledVector(as, L * q * .78); S.buis(boog(top, top.clone().lerp(e, .5), e, 14), t => R * .34 * q * Math.sqrt(Math.max(.01, 1 - Math.pow(Math.max(0, t * 1.12 - .12), 5))) * (t > .97 ? .4 : 1), (t, k) => meng(lin(kl.kolf), lin(kl.kolf2), hak(Math.round(t * 28), k) * .7), 9, () => gew); }
+const BLOEI = { monstera: [1.18, .7], pilea: [.9, .5], calathea: [.88, .6], zamio: [.95, .6], alocasia: [.9, .6] };
+function bloem(B, S, soort, tak, nr, tot) {
+  const b = BLOEI[soort]; if (!b || tak.glas || tak.u || hak(tak.id, 71) > b[1]) return; const q = zacht((tak.g - b[0]) / .1), open = zacht((tak.g - b[0] - .05) / .1); if (q < .03) return; const [x, z] = beginPlek(soort, tak, nr, tot), r = dobbel(tak.id * 17 + 3), kant = r() < .5 ? 1 : -1, aarde = POT.aarde;
+  if (soort === 'calathea') { /* een gedrongen aar van groenbruine schutbladen vlak boven de aarde, met kleine paarse bloemen */
+    const c = V(x + kant * 1.5, aarde + .9 * q, z + 2.6), R = 1.15 * q; bol(S, c, R, 2.5 * q, '#8f9c5e', '#6d6f48', 0, 12); for (let i = 0; i < 16; i++) { const h = i * 2.4, y = (i / 16 - .35) * 1.9 * q, w = R * Math.sqrt(Math.max(.1, 1 - Math.pow(y / (1.25 * q), 2))), o = c.clone().add(V(Math.sin(h) * w, y, Math.cos(h) * w)), uit = V(Math.sin(h), .55, Math.cos(h)).normalize(), l = .85 * open * (.8 + r() * .4); if (l < .05) continue; for (let k = 0; k < 3; k++) { const zij = V(Math.cos(h) * (k - 1), k === 1 ? .8 : -.2, -Math.sin(h) * (k - 1)).multiplyScalar(.55); S.buis([o, o.clone().addScaledVector(uit, l * .5).addScaledVector(zij, l * .3), o.clone().addScaledVector(uit, l).addScaledVector(zij, l * .9)], t => l * [.12, .26, .05][Math.round(t * 2)], t => meng(lin('#a06cc4'), lin('#d9b8ec'), t * .6), 5, () => 0); } } }
+  if (soort === 'zamio') { /* kort en verstopt aan de voet: geelgroen schutblad met een kleine geelbruine kolf */
+    const as = V(kant * .55, .8, .75).normalize(); aronskelk(S, V(x + kant * 1.4, aarde - .1, z + 2), as, 1.6, 3.1, .75, q, open, { steel: '#8aa55a', blad: '#b9c878', voet: '#93a95a', kolf: '#e2c766', kolf2: '#a87f3c' }, 0); }
+  if (soort === 'alocasia') { const as = V(kant * .28, 1, .3).normalize(); aronskelk(S, V(x + kant * .5, aarde, z + .9), as, 8.5, 5, .62, q, open, { steel: '#94a866', blad: '#e6ecc8', voet: '#8fae6a', kolf: '#f3ecc6', kolf2: '#dccf98' }, .12); }
+  if (soort === 'monstera') { const h = monsH(Math.max(3, Math.min(7, 1.5 + tak.g * 5.6 - 4))), as = V(kant * .5, .9, .8).normalize(); aronskelk(S, V(x, aarde + h * .9, z + .5), as, 5.5, 7.4, 2.1, q, open, { steel: '#86a552', blad: '#f7efd2', voet: '#dfe0a8', kolf: '#e6e29a', kolf2: '#b9bd6c' }, B.hoogGew(V(0, aarde + h, 0)) * .7); }
+  if (soort === 'pilea') { /* dunne roze steeltjes die boven het blad uitkomen, vol met heel kleine bloempjes */
+    const hp = (1.2 + tak.g * 10.5) * 1.2 * .82; for (let i = 0; i < 2; i++) { const a = r() * 6.28, o = V(x, aarde + hp, z), g = B.hoogGew(o), l = (8.5 + r() * 3) * q, e = o.clone().add(V(Math.sin(a) * l * .34, l, Math.abs(Math.cos(a)) * l * .3 + 1)); S.buis(boog(o, o.clone().add(V(Math.sin(a) * l * .3, l * .4, .6)), e, 9), t => .075, () => lin('#c98d93'), 5, t => g + t * .25);
+      for (let k = 0; k < 13; k++) { const t = .42 + k / 13 * .6, c = o.clone().lerp(e, Math.min(1, t)), h = k * 2.4 + r(), w = (1.5 - Math.max(0, t - .5) * 1.5) * open, u = c.clone().add(V(Math.sin(h) * w, .35 * w, Math.cos(h) * w)); if (w < .06) continue; S.buis([c, c.clone().lerp(u, .5).add(V(0, .1, 0)), u], () => .035, () => lin('#d59aa0'), 4, () => g + t * .25); for (let n = 0; n < 3; n++) bol(S, u.clone().add(V((r() - .5) * .5, (r() - .5) * .4, (r() - .5) * .5)), .13, .24, '#f3d3d2', '#e2a9ad', g + t * .25, 5); } } }
+}
+/* waar elke plant in de pot de grond in gaat */
+function beginPlek(soort, tak, nr, tot) { const r = dobbel(tak.id); if (soort === 'monstera') return Math.min(3, tot) > 1 ? [[-2.7, 0], [2.7, .2], [0, 1.9]][nr % 3] : [0, 0]; if (soort === 'pothos') { const a = [-36, 44, 4, -80, 84][nr] * D; return [Math.sin(a) * 1.9, Math.cos(a) * 1.9]; } if (soort === 'pilea') { const a = [0, -.75, .8, -1.9, 1.95][nr] + (nr ? r() * .3 - .15 : 0), d = nr ? 3.7 : 0; return [Math.sin(a) * d, Math.cos(a) * d * .85]; } return plekje(nr, r, soort === 'zamio' ? 3 : soort === 'calathea' ? CALA.ver : ALO.ver); }
+
+/* ---------- onder de grond (corm radar): de wortels van elke soort, en knollen, wortelstokken en losse knolletjes ---------- */
+const WORTELS = { pothos: { n: 6, dik: .13, l: 13, zij: 4, k: ['#efe3c4', '#cdb78c'] }, pilea: { n: 9, dik: .075, l: 11, zij: 6, k: ['#e9d3b4', '#c79f79'] }, monstera: { n: 7, dik: .24, l: 17, zij: 5, k: ['#e8d9b0', '#b89a66'] }, calathea: { n: 9, dik: .085, l: 11, zij: 4, k: ['#efe6cf', '#cdb890'] }, zamio: { n: 7, dik: .2, l: 11, zij: 2, k: ['#f4ead0', '#d8c396'] }, alocasia: { n: 9, dik: .16, l: 12, zij: 3, k: ['#f6efdc', '#dccba2'] } };
+const potR = y => (y < 8.1 ? 4.35 + y * .125 : 5.35) - .55;
+function wortelWeg(r, o, h, daal, len) { const p = o.clone(), pts = [p.clone()], st = .55, d = V(Math.sin(h), -daal, Math.cos(h)).normalize(); let bocht = (r() - .5) * .5; for (let s = 0; s < len; s += st) { bocht = bocht * .86 + (r() - .5) * .34; d.applyAxisAngle(UP, bocht).add(V(0, -.07 + (r() - .5) * .22, 0)).normalize(); p.addScaledVector(d, st); if (p.y < .95) { p.y = .95; d.y = Math.abs(d.y) * .3; } const q = Math.hypot(p.x, p.z), R = potR(p.y); if (q > R) { p.x *= R / q; p.z *= R / q; const n = V(p.x / R, 0, p.z / R); d.addScaledVector(n, -d.dot(n) * 1.1).normalize(); } p.y = Math.min(p.y, POT.aarde - .7); pts.push(p.clone()); } for (let k = 0; k < 3; k++) { const o = pts.map(q => q.clone()); for (let i = 1; i < pts.length - 1; i++) pts[i].multiplyScalar(2).add(o[i - 1]).add(o[i + 1]).multiplyScalar(.25); } return pts; }
+/* waar de losse knolletjes van een alocasia liggen: aan een dun draadje, meestal aan de voorkant zodat je ze ziet */
+function knolPlek(tak, nr, tot, c) { const [x, z] = beginPlek('alocasia', tak, nr, tot), vak = c.id % 5, a = [-1.25, .75, -.1, 1.35, -.7][vak] + (hak(c.id, 5) - .5) * .25, d = 2.9 + hak(c.id, 6) * 1.1, p = V(x * .75 + Math.sin(a) * d, [6.2, 6.5, 2.3, 3.4, 3.7][vak] + hak(c.id, 7) * .9, z * .5 + Math.cos(a) * d), q = Math.hypot(p.x, p.z), R = potR(p.y) - .5; if (q > R) { p.x *= R / q; p.z *= R / q; } return p; }
+function onder(soort, takken) {
+  const S = new Bouw(), w = WORTELS[soort], G = new T3.Group(), tot = takken.length, kn = [], A = POT.aarde; S.vrij = true; const nul = () => 0;
+  takken.forEach((t, nr) => {
+    const [x, z] = beginPlek(soort, t, nr, tot), r = dobbel(t.id * 13 + 7), g = klem((t.w === undefined ? 1 : t.w) * (.18 + t.g * .82), 0, 1.25), k1 = lin(w.k[0]), k2 = lin(w.k[1]), n = Math.max(2, Math.round(w.n * (.45 + .55 * klem(t.g)))); let hart = V(x, A - .5, z), breed = .35;
+    if (soort === 'zamio') { const R = 1 + 1.9 * klem(t.g); bol(S, V(x, A - R * .72, z), R * 1.14, R * 2, '#b99a68', '#8d7148', 0, 14); for (let i = 0; i < Math.floor(klem(t.g) * 4); i++) { const h = i * 2.1 + r() * 2, q = R * (.75 + r() * .3); bol(S, V(x + Math.sin(h) * q, A - 1 - R * .7 - r() * 1.1, z + Math.cos(h) * q), R * (.42 + r() * .16), R * .95, '#c4a672', '#94784c', 0, 10); } hart = V(x, A - .4 - R * 1.1, z); breed = R * .7; }
+    if (soort === 'alocasia') { const R = .55 + .55 * klem(t.g), h = 1.5 + 2.2 * klem(t.g); S.buis(Array.from({ length: 12 }, (_, i) => V(x + Math.sin(i * .5) * .08, A - .1 - h * i / 11, z)), q => R * (q > .9 ? .55 : 1) * (1 + .09 * Math.sin(q * 34)), (q, k) => meng(lin('#9a7550'), lin('#6b4c31'), hak(Math.round(q * 11), k)), 11, nul); hart = V(x, A - .3 - h * .35, z); breed = R * .8;
+      for (const c of t.c || []) { const p = knolPlek(t, nr, tot, c), q = zacht(c.r * 1.15), Rk = .28 + .5 * q; S.buis(boog(V(x, A - .3 - h * .7, z), V((x + p.x) / 2, Math.min(p.y, A - h) - .8, (z + p.z) / 2), p, 9), () => .06, () => lin('#e6d8b4'), 5, nul); bol(S, p, Rk, Rk * 2.15, c.r >= 1 ? '#a5794c' : '#d8c59a', c.r >= 1 ? '#744d2e' : '#b8a273', 0, 12); kn.push({ tak: t.id, id: c.id, rijp: c.r >= 1, p, R: Rk }); } }
+    if (soort === 'calathea') { /* korte wortelstok met geledingen */ const h = r() * 6.28, l = 1.2 + 2.2 * klem(t.g), e = V(x + Math.sin(h) * l * .5, A - 1.5, z + Math.cos(h) * l * .5), b = V(x - Math.sin(h) * l * .5, A - 1.1, z - Math.cos(h) * l * .5); S.buis(boog(b, V(x, A - 1.7, z), e, 14), q => .42 * (.6 + .4 * klem(t.g)) * (1 + .14 * Math.sin(q * 40)) * (q < .05 || q > .95 ? .6 : 1), (q, k) => meng(lin('#c2a878'), lin('#97805a'), hak(Math.round(q * 14), k)), 9, nul); hart = V(x, A - 1.4, z); breed = l * .4; }
+    if (soort === 'pilea' && t.u) { const [mx, mz] = beginPlek(soort, takken[0], 0, tot); S.buis(boog(V(mx, A - 1, mz), V((x + mx) / 2, A - 2.7, (z + mz) / 2), V(x, A - .4, z), 10), () => .16, () => lin('#d9b48c'), 6, nul); }
+    else if (soort === 'pilea' || soort === 'pothos' || soort === 'monstera') { const d = soort === 'monstera' ? .6 : soort === 'pilea' ? .4 : .22; S.buis([V(x, A, z), V(x, A - .9, z), V(x, A - 1.8, z)], q => d * (1 - .5 * q), () => lin(soort === 'pilea' ? '#8a6a48' : soort === 'pothos' ? '#c3b86c' : '#9c8a55'), 7, nul); }
+    for (let i = 0; i < n; i++) { const h = i / n * 6.28 + r() * .8, o = hart.clone().add(V(Math.sin(h) * breed, -r() * .8, Math.cos(h) * breed)), len = w.l * g * (.6 + r() * .6), pts = wortelWeg(r, o, h, .3 + r() * 1.1, len), dun = .55 + .45 * klem(t.g); if (pts.length < 3) continue; S.buis(pts, q => w.dik * dun * mix(1.05, .32, q), q => meng(k2, k1, klem(q * 1.4)), 6, nul);
+      const nz = Math.floor(w.zij * klem(g)); for (let j = 0; j < nz; j++) { const f = Math.floor((.2 + .7 * (j + r()) / nz) * (pts.length - 1)), zp = wortelWeg(r, pts[f], h + (r() < .5 ? 1.3 : -1.3), .2 + r() * .7, len * (.14 + r() * .16)); if (zp.length > 2) S.buis(zp, q => w.dik * dun * mix(.5, .18, q), () => k1, 4, nul); }
+      /* calathea bewaart water in kleine knolletjes aan het eind van sommige wortels */
+      if (soort === 'calathea' && i % 2 && t.g > .45) { const q = zacht((t.g - .45 - i * .03) / .4); if (q > .05) bol(S, pts[pts.length - 1].clone().add(V(0, .1, 0)), .42 * q, 1.25 * q, '#e7d7b0', '#c9b184', 0, 9); } }
+  });
+  G.add(S.mesh(materialen().stengel)); G.userData.knollen = kn; return G;
+}
+/* doorzichtige pot met donkere aarde erachter, zodat je de wortels goed ziet */
+let kijkDelen;
+function kijkpot(kleur) { const m = materialen(), g = new T3.Group(); pot(kleur); if (!kijkDelen) { const v = (a, b) => new T3.Vector2(a, b); kijkDelen = { in: new T3.LatheGeometry([v(0, .5), v(4.2, .5), v(5.3, 8.6), v(5.55, 9.4)], 48), mIn: new T3.MeshBasicMaterial({ color: '#3a2a20', side: T3.BackSide }), mats: {} }; }
+  const k = kleur % m.potten.length, uit = kijkDelen.mats[k] = kijkDelen.mats[k] || Object.assign(m.potten[k].clone(), { transparent: true, opacity: .2, depthWrite: false }), a = new T3.Mesh(kijkDelen.in, kijkDelen.mIn), b = new T3.Mesh(potGeo, uit), z = new T3.Mesh(schaduwGeo, schaduwMat); b.renderOrder = 3; z.rotation.x = -Math.PI / 2; z.position.y = .06; g.add(a, b, z); return g; }
+
 /* ---------- materialen ---------- */
 let M;
 /* wind: elk punt beweegt mee met zijn gewicht; bladeren wiebelen ook om hun eigen steel */
@@ -360,7 +414,7 @@ function materialen() {
     /* onderkant van een blad is lichter en doffer; een beetje licht schijnt door het blad heen */
     m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif(!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(' + onder[0] + ') * min(vColor.rgb * vColor.rgb, vec3(3.2)), ' + onder[1] + ');').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(.10,.12,.03);' + (STIJL.licht ? '\nvec3 zonAchter = normalize((viewMatrix * vec4(.35, .6, -1., 0.)).xyz); float door = clamp(dot(-normal, zonAchter), 0., 1.); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.55, 1.7, .35) * pow(door, 1.15) * 1.15;' : '')).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif(!gl_FrontFacing) roughnessFactor = .8;'); }; m.customProgramCacheKey = () => 'blad' + onder; return m; };
   const potMat = (k, ruw, t) => new T3.MeshStandardMaterial({ color: k, roughness: ruw, map: t || null, envMapIntensity: .7 });
-  M = { stengel: new T3.MeshStandardMaterial({ vertexColors: true, roughness: .55, envMapIntensity: .6 }),
+  M = { stengel: new T3.MeshStandardMaterial({ vertexColors: true, side: T3.DoubleSide, roughness: .55, envMapIntensity: .6 }),
     /* bladeren pas tekenen als een soort voor het eerst in beeld komt */
     pothos: () => blad(pothosTex(), .42, [.68, .72, .6]), pilea: () => blad(pileaTex(), .5), monstera: () => blad(monsTex(), .46, [.52, .62, .54]),
     calathea: () => blad(calaTex(), .82, [.72, .76, .68], ['.20,.055,.10', .82]), zamio: () => blad(zamioTex(), .3, [.5, .6, .5]), alocasia: () => blad(aloTex(), .3, [.8, .86, .82], ['.17,.05,.09', .8]),
@@ -386,9 +440,11 @@ const TEKEN = { pothos, pilea, monstera, calathea, zamio, alocasia };
 function plant(soort, takken, omg) {
   const B = new Bouw(), S = new Bouw(), m = materialen(), g = new T3.Group();
   const proef = new Bouw(), niets = new Bouw(); niets.droog = true; proef.lijst = []; proef.omg = B.omg = omg; takken.forEach((t, i) => TEKEN[soort](proef, niets, t, i, takken.length)); B.weg = proef.schik().weg; B.tel = 0;
-  takken.forEach((t, i) => TEKEN[soort](B, S, t, i, takken.length));
+  takken.forEach((t, i) => TEKEN[soort](B, S, t, i, takken.length)); takken.forEach((t, i) => bloem(B, S, soort, t, i, takken.length));
   /* binnenin de plant valt minder licht */
   if (STIJL.licht) for (const b of [B, S]) for (let i = 0; i < b.p.length; i += 3) { const d = Math.hypot(b.p[i], b.p[i + 2] * .8), y = b.p[i + 1], q = y > POT.aarde - 1 ? mix(.5, 1, zacht((d - 1) / 7 + (y - POT.aarde) / 26)) : mix(.72, 1, zacht((b.p[i + 2] - 6) / 4)); b.c[i] *= q; b.c[i + 1] *= q; b.c[i + 2] *= q; }
+  /* in de corm radar: niets voor de pot laten hangen */
+  if (omg && omg.kijk) for (const b of [B, S]) { const vr = i => b.p[i * 3 + 1] < POT.H + .3 && Math.abs(b.p[i * 3]) < 8 && b.p[i * 3 + 2] > 2 && Math.hypot(b.p[i * 3], b.p[i * 3 + 2]) > 5.2, ix = []; for (let i = 0; i < b.i.length; i += 3) if (!(vr(b.i[i]) || vr(b.i[i + 1]) || vr(b.i[i + 2]))) ix.push(b.i[i], b.i[i + 1], b.i[i + 2]); b.i = ix; }
   const wind = omg && omg.wind; g.add(B.mesh(metWind(soort, wind)), S.mesh(metWind('stengel', wind))); return g;
 }
 /* ---------- glas water met stekken: dezelfde stek als later in de pot, met wortels die groeien (w = 0 tot 1) ---------- */
@@ -416,8 +472,20 @@ function glas(soort, stekken, wind) {
   if (stekken.length) G.add(S0.mesh(m.stengel));
   const wa = new T3.Mesh(g.water, g.mWater), w2 = new T3.Mesh(g.wand, g.mWand), ra = new T3.Mesh(g.rand, g.mRand); ra.rotation.x = Math.PI / 2; ra.position.y = 9.05; wa.renderOrder = 1; w2.renderOrder = 2; ra.renderOrder = 3; pot(0); const z = new T3.Mesh(schaduwGeo, schaduwMat); z.rotation.x = -Math.PI / 2; z.position.y = .06; z.scale.set(.72, .72, 1); G.add(z, wa, w2, ra); return G;
 }
+/* ---------- laag bakje met een klein laagje water voor alocasia-knolletjes: eerst worteltjes, dan een puntje, dan het eerste blaadje ---------- */
+let bakDelen;
+function bak(stekken, wind) {
+  const m = materialen(), G = new T3.Group(); glas('pothos', []); const gd = glasDelen; if (!bakDelen) { const v = (a, b) => new T3.Vector2(a, b); bakDelen = { wand: new T3.LatheGeometry([v(0, .1), v(3.2, .1), v(3.4, .3), v(3.75, 2.7), v(3.65, 2.8), v(3.55, 2.7), v(3.2, .5), v(0, .5)], 40), water: new T3.LatheGeometry([v(0, .52), v(3.2, .52), v(3.32, 1.25), v(0, 1.25)], 36), rand: new T3.TorusGeometry(3.65, .08, 6, 44) }; }
+  const S = new Bouw(), B = new Bouw(), wit = lin('#fffbe9'), n = stekken.length; S.vrij = B.vrij = true;
+  stekken.forEach((t, i) => { const h = i / Math.max(1, n) * 6.28 + .6, d = n > 1 ? 1.75 : 0, x = Math.sin(h) * d, z = Math.cos(h) * d, r = dobbel(t.id + 31), w = klem(t.w || 0), R = .74, y = 1.2; bol(S, V(x, y, z), R, R * 2.05, '#a5794c', '#744d2e', 0, 12);
+    for (let j = 0; j < 6; j++) { const a = j * 1.05 + r(), q = zacht((w * 2.4 - j * .12)), l = (.9 + r() * 1.1) * q; if (q < .04) continue; const o = V(x, y - .35, z), e = V(x + Math.sin(a) * (R + l), .68, z + Math.cos(a) * (R + l)), rr = Math.hypot(e.x, e.z); if (rr > 2.95) { e.x *= 2.95 / rr; e.z *= 2.95 / rr; } S.buis(boog(o, V((o.x + e.x) / 2, .95, (o.z + e.z) / 2), e, 6), u => .085 * (1.1 - .6 * u), () => wit, 5, () => 0); }
+    const sp = zacht((w - .35) / .4), bl = zacht((w - .68) / .3); if (sp > .02) { const top = V(x + .25 * bl, y + R * .8 + 2.6 * sp + 1.2 * bl, z + .3 * bl); S.buis(boog(V(x, y + R * .75, z), V(x, y + R + 1.4 * sp, z), top, 8), u => mix(.24, bl > .1 ? .13 : .05, u), u => meng(lin('#c9a3a0'), lin('#a9c46c'), klem(u * 2)), 7, u => u * .05);
+      if (bl > .02) B.bladen({ at: top, T: UP.clone().lerp(V(.35, -.8, .5), zacht(bl * 1.1)), N: V(0, .5, .9), L: 3.1 * bl, W: 3.1 * bl * mix(.25, .64, bl), att: .235, nu: 10, nv: 12, vak: [0, 0, 1], tint: [1.35, 1.3, 1.1], buig: .4, vouw: .13, golf: .02, fase: r() * 6, rol: 1 - bl, gew: .06 }); } });
+  if (n) { G.add(S.mesh(metWind('stengel', wind))); if (B.p.length) G.add(B.mesh(metWind('alocasia', wind))); }
+  const wa = new T3.Mesh(bakDelen.water, gd.mWater), wd = new T3.Mesh(bakDelen.wand, gd.mWand), ra = new T3.Mesh(bakDelen.rand, gd.mRand), z = new T3.Mesh(schaduwGeo, schaduwMat); ra.rotation.x = Math.PI / 2; ra.position.y = 2.75; wa.renderOrder = 1; wd.renderOrder = 2; ra.renderOrder = 3; z.rotation.x = -Math.PI / 2; z.position.y = .06; z.scale.set(.74, .74, 1); G.add(z, wa, wd, ra); return G;
+}
 /* aantal nodes (knopen met een blad): daar hangt de verkoopprijs van af */
 const nodes = (s, t) => s === 'pothos' ? Math.floor(rankMaat(t).n) : s === 'monstera' ? Math.floor(1.5 + t.g * 5.6) : s === 'zamio' ? Math.floor(zamioN(t.g)) : s === 'calathea' || s === 'alocasia' ? (c => Math.floor(telBlad(c, t.g)))(s === 'calathea' ? CALA : ALO) : Math.floor(4.4 + t.g * 19);
-const weg = g => g.traverse(o => { if (o.geometry && !(glasDelen && [glasDelen.wand, glasDelen.water, glasDelen.rand].includes(o.geometry)) && o.geometry !== potGeo && o.geometry !== aardeGeo && o.geometry !== schaduwGeo) o.geometry.dispose(); });
-window.PLANT = { OUD, STIJL, nieuweWind, glas, rankMaat, rankWeg, nodes, Bouw, plant, pot, weg, POT, dobbel };
+const weg = g => g.traverse(o => { const vast = [glasDelen, bakDelen].flatMap(d => d ? [d.wand, d.water, d.rand] : []).concat(kijkDelen ? kijkDelen.in : []); if (o.geometry && !vast.includes(o.geometry) && o.geometry !== potGeo && o.geometry !== aardeGeo && o.geometry !== schaduwGeo) o.geometry.dispose(); });
+window.PLANT = { onder, kijkpot, bak, OUD, STIJL, nieuweWind, glas, rankMaat, rankWeg, nodes, Bouw, plant, pot, weg, POT, dobbel };
 })();
