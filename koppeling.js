@@ -1,5 +1,6 @@
 /* Koppeling met Spiritual Pressure: inloggen met hetzelfde e-mailadres en de afgeronde taken LEZEN.
-   Dit bestand schrijft nooit iets naar Spiritual Pressure. Zonder adres en sleutel staat de koppeling uit.
+   Dit bestand schrijft nooit iets naar Spiritual Pressure.
+   De tuin zelf wordt bewaard in de database van Plant Collector (onderaan: TUINEN), in een eigen tabel. Zie database/tuinen.sql. Zonder adres en sleutel staat de koppeling uit.
    url en sleutel zijn de openbare gegevens die ook in de Spiritual Pressure-app zelf staan. */
 {
 const SPIRITUAL = { url: 'https://yxkqrqjpsyiupnugekxe.supabase.co', sleutel: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl4a3FycWpwc3lpdXBudWdla3hlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIwNjcxMzUsImV4cCI6MjEwNzY0MzEzNX0.xC9NTdhOFg7UdDvDEuThHmHByojCEVNicIzPzNxnDEQ' };
@@ -19,7 +20,7 @@ if (SPIRITUAL.url && SPIRITUAL.sleutel) {
   const sjabloon = t => t.durationMinutes > 0 ? 0 : t.templateBatchId && !t.templateCustom && /\bDS\b/i.test(t.name) || t.templateCustom ? 60 : t.templateBatchId ? Number((/(\d+)\s*min/i.exec(t.name) || [])[1] || 2) : 0;
 
   window.TAKEN = {
-    wie: () => login && login.mail,
+    wie: () => login && login.mail, nr: () => login && login.id,
     async in(mail) { try { neem(await vraag('/auth/v1/token?grant_type=password', { email: mail, password: await wachtwoord(mail) }), mail); gezien = null; return ''; }
       catch (e) { return e.status === 400 ? 'Met dit e-mailadres bestaat geen Spiritual Pressure-account.' : 'Geen verbinding. Probeer het zo nog eens.'; } },
     uit() { zet(null); gezien = null; },
@@ -43,5 +44,11 @@ if (SPIRITUAL.url && SPIRITUAL.sleutel) {
       return anders ? { sp, minuten: Math.round(minuten) } : null;
     }
   };
+
+  /* Je tuin bewaren op je e-mailadres. Dit is een andere database dan die van Spiritual Pressure. Ook dit is een openbare sleutel. */
+  const TUINEN = { url: 'https://aalqvvkjmsfxgtprtboi.supabase.co', sleutel: 'sb_publishable_1p2Rc8ZI6CEkuQybbn9-rA_kzNU653w' };
+  const code = async id => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('vensterbank-tuin:' + id)))).map(b => b.toString(16).padStart(2, '0')).join('');
+  const roep = async (naam, body) => { const r = await fetch(TUINEN.url + '/rest/v1/rpc/' + naam, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(9000), headers: { apikey: TUINEN.sleutel, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw Object.assign(new Error('fout'), { status: r.status }); return r.json(); };
+  window.WOLK = { haal: async (id, a) => roep('vb_tuin_haal', { p_sleutel: await code(id), p_a: a }), zet: async (id, data, a, basis) => roep('vb_tuin_zet', { p_sleutel: await code(id), p_data: data, p_a: a, p_basis: basis }) };
 }
 }
