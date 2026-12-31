@@ -696,14 +696,14 @@ function glas(soort, stekken, wind, bloot) {
 }
 /* ---------- laag bakje met een klein laagje water voor alocasia-knolletjes: eerst worteltjes, dan een puntje, dan het eerste blaadje ---------- */
 let bakDelen;
-function bak(stekken, wind) {
+function bak(stekken, wind, bloot) {
   const m = materialen(), G = new T3.Group(); glas('pothos', []); const gd = glasDelen; if (!bakDelen) { const v = (a, b) => new T3.Vector2(a, b); bakDelen = { wand: new T3.LatheGeometry([v(0, .1), v(3.2, .1), v(3.4, .3), v(3.75, 2.7), v(3.65, 2.8), v(3.55, 2.7), v(3.2, .5), v(0, .5)], 40), water: new T3.LatheGeometry([v(0, .52), v(3.2, .52), v(3.32, 1.25), v(0, 1.25)], 36), rand: new T3.TorusGeometry(3.65, .08, 6, 44) }; }
   const wit = lin('#fffbe9'), n = stekken.length;
   stekken.forEach((t, i) => { const S = new Bouw(), B = new Bouw(), B2 = new Bouw(), sg = new T3.Group(); S.vrij = B.vrij = B2.vrij = true; const h = i / Math.max(1, n) * 6.28 + .6, d = n > 1 ? 1.75 : 0, x = Math.sin(h) * d, z = Math.cos(h) * d, r = dobbel(t.id + 31), w = klem(t.w || 0), R = .74, y = 1.2; bol(S, V(x, y, z), R, R * 2.05, '#a5794c', '#744d2e', 0, 12);
     for (let j = 0; j < 6; j++) { const a = j * 1.05 + r(), q = zacht((w * 2.4 - j * .12)), l = (.9 + r() * 1.1) * q; if (q < .04) continue; const o = V(x, y - .35, z), e = V(x + Math.sin(a) * (R + l), .68, z + Math.cos(a) * (R + l)), rr = Math.hypot(e.x, e.z); if (rr > 2.95) { e.x *= 2.95 / rr; e.z *= 2.95 / rr; } S.buis(boog(o, V((o.x + e.x) / 2, .95, (o.z + e.z) / 2), e, 6), u => .085 * (1.1 - .6 * u), () => wit, 5, () => 0); }
     const sp = zacht((w - .35) / .4), bl = zacht((w - .68) / .3); if (sp > .02) { const top = V(x + .25 * bl, y + R * .8 + 2.6 * sp + 1.2 * bl, z + .3 * bl); S.buis(boog(V(x, y + R * .75, z), V(x, y + R + 1.4 * sp, z), top, 8), u => mix(.24, bl > .1 ? .13 : .05, u), u => meng(lin('#c9a3a0'), lin('#a9c46c'), klem(u * 2)), 7, u => u * .05);
       const rt = t.s === 'retic'; if (bl > .02) (rt ? B2 : B).bladen({ at: top, T: UP.clone().lerp(V(.35, -.8, .5), zacht(bl * 1.1)), N: V(0, .5, .9), L: 3.1 * bl, W: 3.1 * bl * mix(.25, .64, bl), att: rt ? .335 : .235, nu: 10, nv: 12, vak: rt ? [0, 0, .5] : [0, 0, 1], tint: [1.35, 1.3, 1.1], buig: .4, vouw: .13, golf: .02, fase: r() * 6, rol: 1 - bl, gew: .06 }); }
-    sg.add(S.mesh(metWind('stengel', wind))); if (B.p.length) sg.add(B.mesh(metWind('alocasia', wind))); if (B2.p.length) sg.add(B2.mesh(metWind('retic', wind))); sg.userData.stek = t.id; G.add(sg); });
+    sg.add(S.mesh(metWind('stengel', wind))); if (B.p.length) sg.add(B.mesh(metWind('alocasia', wind))); if (B2.p.length) sg.add(B2.mesh(metWind('retic', wind))); sg.userData.stek = t.id; G.add(sg); }); if (bloot) return G;
   const wa = new T3.Mesh(bakDelen.water, gd.mWater), wd = new T3.Mesh(bakDelen.wand, gd.mWand), ra = new T3.Mesh(bakDelen.rand, gd.mRand), z = new T3.Mesh(schaduwGeo, schaduwMat); ra.rotation.x = Math.PI / 2; ra.position.y = 2.75; wa.renderOrder = 1; wd.renderOrder = 2; ra.renderOrder = 3; z.rotation.x = -Math.PI / 2; z.position.y = .06; z.scale.set(.74, .74, 1); G.add(z, wa, wd, ra); return G;
 }
 /* wat een stek meekrijgt van de moederplant: het bonte patroon van de epipremnum */
