@@ -8,16 +8,16 @@
 const SOORTEN = {
   pothos: { naam: 'Epipremnum aureum', koop: 250, node: 20, stekw: 40, groei: 480, max: 5, glas: 3, glasTot: .3, start: [.3, .22, .14], knip: { vanaf: .45, kost: .3 } },
   pilea: { naam: 'Pilea', slot: 1500, uit: true, koop: 150, vol: 150, topVanaf: .4, stekw: 40, groei: 1200, max: 5, glas: 2, glasTot: .4, start: [.3], knip: { baby: true } },
-  monstera: { naam: 'Monstera', slot: 4200, koop: 250, node: 60, stekw: 60, groei: 2400, max: 2, glas: 1, glasTot: .4, start: [.2], knip: { vanaf: .55, kost: .2 } },
+  monstera: { naam: 'Monstera', slot: 4200, koop: 250, node: 60, stekw: 60, groei: 2400, max: 3, glas: 1, glasTot: .4, start: [.2], knip: { vanaf: .55, kost: .2 } },
   /* calathea kun je niet stekken, alleen delen: het stuk dat je eraf haalt heeft al wortels en mag meteen in een pot */
   calathea: { naam: 'Calathea zebrina', slot: 6400, uit: true, koop: 400, node: 80, stekw: 60, groei: 3000, max: 4, glas: 1, glasTot: .3, start: [.3], knip: { baby: true, wortels: true } },
   /* zamioculcas: een stukje tak maakt in het water eerst een knolletje; daaruit komen later de nieuwe takken */
-  zamio: { naam: 'Zamioculcas', slot: 8400, koop: 500, node: 120, stekw: 60, groei: 4200, max: 3, glas: 3, glasTot: .1, start: [.3], knip: { vanaf: .4, kost: .17 } },
+  zamio: { naam: 'Zamioculcas', slot: 8400, koop: 500, node: 85, stekw: 60, groei: 4200, max: 1, glas: 3, glasTot: .1, start: [.3], knip: { vanaf: .4, kost: .11 } },
   /* alocasia: knolletjes in de grond lopen uit; haal ze eruit en laat ze wortelen in het water */
   alocasia: { naam: 'Alocasia Polly', slot: 12000, uit: true, koop: 600, node: 200, stekw: 100, groei: 3600, max: 3, glas: 2, glasTot: .2, start: [.28], knip: { baby: true } }
 };
 /* hoe groot de plaatjes in de shop en de keuzelijst zijn: [grote plant, jonge plant, stek] in cm */
-const BEELD = { pothos: [47, 26, 24], pilea: [34, 26, 21], monstera: [46, 30, 27], calathea: [40, 28, 23], zamio: [44, 34, 25], alocasia: [44, 30, 24] };
+const BEELD = { pothos: [47, 26, 24], pilea: [34, 26, 21], monstera: [50, 30, 27], calathea: [40, 28, 23], zamio: [44, 34, 25], alocasia: [44, 30, 24] };
 const MUUR = '#3f5e4a', HOUT = '#553828'; // donkergroene muur, donkerbruin raam
 const TOKEN = 300;            // 1 token = 5 minuten groeien; 1 uur taken = 12 tokens
 const START_TIJD = 6 * TOKEN; // cadeautje om mee te beginnen
@@ -66,6 +66,8 @@ function lees(s) {
   if (s.v === 3 && !Array.isArray(s.los)) { s.los = []; s.n = s.n || 90; for (const [k, n] of Object.entries(s.stek || {})) if (SOORTEN[k]) for (let i = 0; i < n; i++) s.los.push({ id: s.n++, s: k, g: STEK_START, w: 1 }); delete s.stek; }
   if (s.v === 3 && Array.isArray(s.pots) && s.pots.every(Boolean)) { opPlek(s);
     /* glazen waren eerst potten waar water in ging: nu zijn het losse dingen, en de pot die eronder zat krijg je terug */
+    /* er past nog maar één zamioculcas in een pot: de rest krijg je terug als bewortelde plant in je inventory */
+    for (const q of s.pots) if (q.p && SOORTEN[q.p.s] && q.p.k.length > SOORTEN[q.p.s].max) for (const k of q.p.k.splice(SOORTEN[q.p.s].max)) (s.los = s.los || []).push({ id: k.id, s: q.p.s, g: k.g, w: 1 });
     if (!s.inv) { s.inv = { pot: [], glas: 2 }; for (const q of s.pots) if (q.glas) { q.t = 'glas'; s.inv.pot.push(q.c || 0); } }
     /* soorten die je al had blijven ontgrendeld */
     if (!s.open) { s.open = {}; for (const q of s.pots) for (const x of [q.p, q.glas]) if (x) s.open[x.s] = 1; for (const k of s.los) s.open[k.s] = 1; for (const k in s.jong || {}) if (s.jong[k]) s.open[k] = 1; }
@@ -74,7 +76,9 @@ function lees(s) {
 }
 
 /* ===== Groeien: alleen zolang de timer loopt, ook als het spel dicht is ===== */
-const groeit = p => p && (p.glas ? p.glas.k.some(k => k.g < SOORTEN[p.glas.s].glasTot) : p.p && (p.p.k.some(k => k.g < 1) || (SOORTEN[p.p.s].uit && p.p.k.length < SOORTEN[p.p.s].max)));
+/* hoe groot een plant mag worden: 1 = aanbevolen, tot 1,6 = oud. Boven 1 groeit hij half zo snel */
+const grens = p => p.oud || 1;
+const groeit = p => p && (p.glas ? p.glas.k.some(k => k.g < SOORTEN[p.glas.s].glasTot) : p.p && (p.p.k.some(k => k.g < grens(p.p)) || (SOORTEN[p.p.s].uit && p.p.k.length < SOORTEN[p.p.s].max)));
 function advance() {
   const t = now(); let dt = Math.max(0, (t - st.t) / 1000); st.t = t;
   for (const q of st.pots) if (q.glas) { const klaar = q.glas.k.every(k => k.w >= 1); for (const k of q.glas.k) k.w = Math.min(1, k.w + dt / WORTEL); if (!klaar && q.glas.k.every(k => k.w >= 1)) toast(`Je ${SOORTEN[q.glas.s].naam} heeft wortels`); }
@@ -84,7 +88,7 @@ function advance() {
     const d = Math.min(dt, st.run, STAP), nat = st.nat > 0 ? 1 : .5; dt -= d; st.run = Math.max(0, st.run - d); st.nat = Math.max(0, st.nat - d / WATER);
     for (const q of st.pots) if (q.glas) { const o = SOORTEN[q.glas.s]; for (const k of q.glas.k) if (k.g < o.glasTot) k.g = Math.min(o.glasTot, k.g + nat * d / o.groei / GLAS_TRAAG); }
     for (const q of st.pots) if (q && q.p) { const o = SOORTEN[q.p.s], f = nat * d / o.groei;
-      for (const k of [...q.p.k]) { k.g = Math.min(1, k.g + f); if (o.uit && k.g > .5 && q.p.k.length < o.max) { k.b = (k.b || 0) + f * soms(k.id); if (k.b >= 1) { k.b = 0; q.p.k.push({ id: st.n++, g: .005, b: 0, u: 1 }); } } } }
+      for (const k of [...q.p.k]) { if (k.g < grens(q.p)) k.g = Math.min(grens(q.p), k.g + (k.g < 1 ? f : f / 2)); if (o.uit && k.g > .5 && q.p.k.length < o.max) { k.b = (k.b || 0) + f * soms(k.id); if (k.b >= 1) { k.b = 0; q.p.k.push({ id: st.n++, g: .005, b: 0, u: 1 }); } } } }
     if (st.run <= 0) { st.run = 0; toast('De groeitijd is om'); st.a = t; save(); }
   }
 }
@@ -164,7 +168,7 @@ const schaduw = () => { vuil = true; };
 function maat() { boven = document.querySelector('header').offsetHeight + 24; document.body.style.setProperty('--boven', boven + 'px'); const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.setSize(w, h, false); cam.aspect = w / h; camera(); }
 /* onderste kaart en bovenbalk nemen ruimte in: het beeld schuift mee zodat de planten vrij blijven */
 const kaartHoog = () => $('panel').hidden ? 0 : $('panel').offsetHeight + 12;
-function kader() { const z = sel != null && !moving; if (z) { const l = plek(sel); doel = { x: l.x, y: l.y + 9, h: 54, w: 50, o: 0, s: 160 }; }
+function kader() { const z = sel != null && !moving; if (z) { const l = plek(sel); const q = st.pots[sel].p, ex = q ? Math.max(0, ...q.k.map(k => k.g - 1)) * 34 : 0; doel = { x: l.x, y: l.y + 9 + (q && q.s === 'pothos' ? -ex * .3 : ex * .35), h: 54 + ex, w: 50 + ex * .5, o: 0, s: 160 }; }
   else { const half = 58, L = rand(-1), Rr = rand(1); klemPan(); doel = { x: Rr - L <= half * 2 ? (L + Rr) / 2 : pan, y: 41, h: 112, w: half * 2, o: 0, s: kaart === 'shop' ? 0 : kaartHoog() }; } vuil = true; }
 function klemPan() { const zicht = Math.max(116, zichtHoog(112, 116) * cam.aspect) / 2 - 6, L = rand(-1) + zicht, Rr = rand(1) - zicht; pan = L > Rr ? (L + Rr) / 2 : Math.max(L, Math.min(Rr, pan)); }
 const vrij = s => Math.max(.3, 1 - (boven + s) / Math.max(1, stage.clientHeight)), zichtHoog = (h, w, s = 0) => Math.max(h / vrij(s), w / cam.aspect);
@@ -305,13 +309,14 @@ function pop(i, t) { if (!R) return; const l = plek(i), [x, y] = scherm(l.x, l.y
 
 /* ===== Paneel ===== */
 const btn = (id, t, uit, go) => `<button id="${id}" ${uit ? 'disabled' : ''} ${go ? 'class="go"' : ''}>${t}</button>`;
-const icoon = { water3: '<path d="M6 7h12l-1.500 14h-9zM6.700 12h10.600M12 2v8M9 7.500l3 3 3-3"/>', inpot: '<path d="M5 12h14l-1.500 9h-11zM12 1.500v7.500M9 6.500l3 3 3-3"/>', eruit: '<path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 5 5v2"/>', knip: '<circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8 7.8 20 18M8 16.2 20 6"/>', erbij: '<path d="M12 20v-8M12 13C12 9 9 7 5 7c0 4 3 6 7 6zM19 3v6M16 6h6"/>', move: '<path d="M12 3v18M3 12h18M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/>', sell: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>' };
+const icoon = { oud: '<path d="M12 21v-7M12 14c0-4-3-6-7-6 0 4 3 6 7 6zM12 11c0-5 3-8 8-8 0 5-3 8-8 8zM8 21h8"/>', water3: '<path d="M6 7h12l-1.500 14h-9zM6.700 12h10.600M12 2v8M9 7.500l3 3 3-3"/>', inpot: '<path d="M5 12h14l-1.500 9h-11zM12 1.500v7.500M9 6.500l3 3 3-3"/>', eruit: '<path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 5 5v2"/>', knip: '<circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8 7.8 20 18M8 16.2 20 6"/>', erbij: '<path d="M12 20v-8M12 13C12 9 9 7 5 7c0 4 3 6 7 6zM19 3v6M16 6h6"/>', move: '<path d="M12 3v18M3 12h18M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/>', sell: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>' };
 const act = (id, uit) => `<button id="${id}" class="act" ${uit ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${icoon[id]}</svg><span id="${id}t"></span></button>`;
 const lijn = (id, t, c, uit) => `<button id="${id}" ${uit ? 'disabled' : ''}>${t}<b>${geld(c)}</b></button>`;
 const zet = (id, t) => { const e = $(id); if (e && e.textContent !== t) e.textContent = t; };
 const maxTok = () => Math.max(1, Math.ceil(st.saldo / TOKEN - .01)), tijdVan = n => Math.min(st.saldo, n * TOKEN), tokens = () => Math.floor(st.saldo / TOKEN + 1e-6);
 const soorten = Object.entries(SOORTEN);
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const oudPct = g => (g - .5) / (P.OUD - .5) * 94 + 3;
 let pkey = '', sure = 0, kaart = null, tab = 'planten';
 const potFoto = c => foto['pot' + c] || maakFoto('pot' + c, P.pot(c), 15, 5.2);
 function panel(force) {
@@ -321,7 +326,8 @@ function panel(force) {
     if (inricht) { const l = spullen(), x = inHand(); h = `<div class="balk">${l.map(o => `<button id="hand-${o.k}" aria-pressed="${o.k === hand}" aria-label="${o.naam}, ${o.n}">${o.img}<b>${o.n}</b></button>`).join('')}${l.length ? '' : '<p>Je inventory is leeg</p><button id="naar-potten" class="naar">Shop</button>'}</div>` + (x ? `<p class="hint">${x.naam}</p>` : ''); }
     else if (moving) h = `<div class="row"><p>Tik op de pot waar hij heen moet.</p>${btn('stop', 'Annuleren')}</div>`;
     else if (p && kaart === 'verkoop') { const u = uitlopers(p), k = grootste(p); h = `<div class="row"><h2>Pilea verkopen</h2>${btn('terug', 'Terug')}</div><div class="lijst" style="margin-top:10px">${lijn('top', 'Top', top(k), k.u || k.g < SOORTEN.pilea.topVanaf)}${lijn('uitloper', `Uitloper (${u})`, u ? Math.max(SOORTEN.pilea.stekw, top(kleintjes(p)[0])) : SOORTEN.pilea.stekw, !u)}${lijn('alles', 'Hele plant', waarde(p))}</div>`; }
-    else if (p) { const o = SOORTEN[p.s]; h = `<div class="kop"><h2>${o.naam}</h2><div class="takken" role="img" aria-label="Groei per stek">${p.k.map((k, i) => `<div class="bar${k.u ? ' uit' : ''}"><i id="g${i}"></i></div>`).join('')}</div></div><div class="acts">${act('knip')}${act('erbij', !losse(p.s, true).length || p.k.length >= o.max)}${act('sell')}</div>`; }
+    else if (p && kaart === 'leeftijd') h = `<div class="row"><h2>Hoe groot mag hij worden?</h2>${btn('terug', 'Terug')}</div><div class="row"><input type="range" id="oudte" min="0.5" max="${P.OUD}" step="0.05" value="${grens(p)}" style="--v:${oudPct(grens(p))}%" aria-label="Hoe groot mag hij worden"></div><div class="schaal"><span>Klein</span><span style="left:${oudPct(1)}%">Aanbevolen</span><span>Oud</span></div>`;
+    else if (p) { const o = SOORTEN[p.s]; h = `<div class="kop"><h2>${o.naam}</h2><div class="takken" role="img" aria-label="Groei per stek">${p.k.map((k, i) => `<div class="bar${k.u ? ' uit' : ''}"><i id="g${i}"></i></div>`).join('')}</div></div><div class="acts">${act('knip')}${act('erbij', !losse(p.s, true).length || p.k.length >= o.max)}${act('sell')}${act('oud')}</div>`; }
     else if (sel != null && st.pots[sel].glas) { const g = st.pots[sel].glas, o = SOORTEN[g.s], vol = g.k.length >= o.glas; h = `<div class="kop"><h2>${o.naam}</h2><div class="takken" role="img" aria-label="Wortels per stek">${g.k.map((_, i) => `<div class="bar"><i id="g${i}"></i></div>`).join('')}</div></div><p id="nog" style="margin:0 4px 6px"></p><div class="acts">${act('water3', vol || !losse(g.s, false).length)}${act('inpot')}${act('eruit')}</div>`; }
     else if (sel != null && st.pots[sel].t) { const zonder = st.los.filter(k => k.w < 1); h = zonder.length ? `<h3 class="eerst">Laten wortelen in water</h3><div class="kies">${zonder.map(k => `<button id="inglas-${k.id}">${stekFoto(k)}<span>${SOORTEN[k.s].naam}</span></button>`).join('')}</div>` : `<div class="glasleeg"><img src="${foto.glas || ''}" alt=""><p>Knip een stek van een plant en zet hem hier in het water</p></div>`; }
     else if (sel != null) { const zonder = st.los.filter(k => k.w < 1).length, met = st.los.filter(k => k.w >= 1), jong = soorten.filter(([s]) => st.jong[s]);
@@ -338,7 +344,7 @@ function panel(force) {
       else h += `<div class="klein"><span>Taken gedaan</span>${[15, 30, 60].map(m => btn('taak-' + m, `+${m}`)).join('')}<span>min</span></div>`;
       h += `<div class="klein"><button id="reset">Opnieuw beginnen</button></div>`; }
     const bs = e.querySelector('.balk'), sx = bs ? bs.scrollLeft : 0; e.hidden = !h; e.innerHTML = h; if (sx && e.querySelector('.balk')) e.querySelector('.balk').scrollLeft = sx; if (nieuwe && !rustig.matches && h) { e.classList.remove('op'); void e.offsetWidth; e.classList.add('op'); } if (f && $(f) && e.contains($(f))) $(f).focus({ preventScroll: true }); }
-  if (p && !moving && kaart !== 'verkoop') { p.k.forEach((x, i) => $('g' + i).style.width = x.g * 100 + '%'); const o = SOORTEN[p.s]; zet('knipt', `Stekken (${knipbaar(p)})`); $('knip').disabled = !knipbaar(p); zet('erbijt', `Stek erbij ${p.k.length}/${o.max}`); zet('sellt', o.node ? 'Verkoop ' + geld(waarde(p)) : 'Verkoop'); $('sell').setAttribute('aria-label', 'Verkoop ' + geld(waarde(p))); }
+  if (p && !moving && kaart !== 'verkoop' && kaart !== 'leeftijd') { zet('oudt', 'Leeftijd'); p.k.forEach((x, i) => $('g' + i).style.width = Math.min(1, x.g / grens(p)) * 100 + '%'); const o = SOORTEN[p.s]; zet('knipt', `Stekken (${knipbaar(p)})`); $('knip').disabled = !knipbaar(p); zet('erbijt', `Stek erbij ${p.k.length}/${o.max}`); zet('sellt', o.node ? 'Verkoop ' + geld(waarde(p)) : 'Verkoop'); $('sell').setAttribute('aria-label', 'Verkoop ' + geld(waarde(p))); }
   if (sel != null && !moving && st.pots[sel].glas) { const g = st.pots[sel].glas, o = SOORTEN[g.s], w = Math.min(...g.k.map(k => k.w)), n = g.k.filter(k => k.w >= 1).length; g.k.forEach((k, i) => { if ($('g' + i)) $('g' + i).style.width = k.w * 100 + '%'; }); zet('nog', w >= 1 ? 'De wortels zijn klaar' : `Nog ${duur(Math.max(60, Math.ceil((1 - w) * WORTEL / 60) * 60))} wortelen`); zet('water3t', `Stek erbij ${g.k.length}/${o.glas}`); zet('inpott', 'In de pot'); zet('eruitt', 'Eruit halen'); $('inpot').disabled = !n || !st.pots.some(q => !q.t && isLeeg(q)); }
   if ($('klok')) zet('klok', klok(st.run));
   if ($('koptekst')) { zet('koptekst', `${tokens()} token${tokens() === 1 ? '' : 's'}`); zet('start', `Groei ${duur(tijdVan(kies))}`); const t = $('tok'); t.style.setProperty('--v', (t.max > 1 ? (kies - 1) / (t.max - 1) * 94 + 3 : 97) + '%'); }
@@ -376,6 +382,7 @@ const DO = {
   hand(k) { hand = k; },
   uitloper() { const p = st.pots[sel].p, k = kleintjes(p)[0]; if (!k) return; const m = Math.max(SOORTEN[p.s].stekw, top(k)); p.k.splice(p.k.indexOf(k), 1); st.geld += m; pop(sel, '+' + geld(m)); },
   terug() { kaart = null; },
+  oud() { kaart = 'leeftijd'; },
   plant(id) { const k = pak(id); if (k) st.pots[sel].p = { s: k.s, k: [{ id: k.id, g: k.g, b: 0 }] }; },
   jong(s) { if (!st.jong[s]) return; st.jong[s]--; st.pots[sel].p = { s, k: SOORTEN[s].start.map(nieuw) }; },
   slot(s) { const o = SOORTEN[s]; if (st.geld < o.slot || st.open[s]) return; st.geld -= o.slot; st.open[s] = 1; st.jong[s] = (st.jong[s] || 0) + 1; toast(`${o.naam} ontgrendeld! Je eerste plant ligt klaar.`); },
@@ -389,7 +396,7 @@ $('panel').addEventListener('click', e => { const b = e.target.closest('button')
   if (b.id === 'reset') { if (now() - sure < 4000) { const sp = st.sp; st = fresh(); if (sp) st.sp = sp; st.saldo = 0; sel = null; kaart = null; inricht = false; hand = null; herbouw(); acted(); } else { sure = now(); b.textContent = 'Zeker weten? Tik nog eens'; } return; }
   advance(); const [a, s] = b.id.split('-'); if (a === 'inlog') return; if (a === 'uitlog') { TAKEN.uit(); return draw(true); } DO[a](s); acted(); });
 $('panel').addEventListener('submit', async e => { e.preventDefault(); const m = $('mail').value.trim(); $('inlog').disabled = true; $('inlog').textContent = '...'; const f = await TAKEN.in(m); if (f) { if ($('loginfout')) { $('loginfout').textContent = f; $('inlog').disabled = false; $('inlog').textContent = 'Log in'; } } else { draw(true); kader(); haalTaken(); } });
-$('panel').addEventListener('input', e => { if (e.target.id === 'tok') { kies = +e.target.value; panel(); } });
+$('panel').addEventListener('input', e => { if (e.target.id === 'oudte' && sel != null && st.pots[sel].p) { advance(); const g = +e.target.value, q = st.pots[sel].p; Math.abs(g - 1) < .03 ? delete q.oud : q.oud = g; e.target.style.setProperty('--v', oudPct(g) + '%'); st.a = now(); save(); return; } if (e.target.id === 'tok') { kies = +e.target.value; panel(); } });
 $('undo').addEventListener('click', () => { const u = undo; $('toast').hidden = true; undo = null; if (u) { u(); acted(); } });
 
 /* ===== Opslaan. In Spiritual Pressure zit de tuin in je profiel daar; los staat hij in je Claude-account en deze browser ===== */
