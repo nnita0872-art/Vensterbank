@@ -222,10 +222,11 @@ function balken() { st.pots.forEach((q, i) => { const b = $('s' + i); if (!b) re
 function raak(x, y) { let best = null, bd = 1e9; for (let i = 0; i < st.pots.length; i++) { const l = plek(i), [a, b] = scherm(l.x - KOL / 2, l.y - 4, 5), [c, d] = scherm(l.x + KOL / 2, l.y + 43, 0); if (x >= a && x <= c && y >= d && y <= b) { const m = Math.abs(x - (a + c) / 2); if (m < bd) { bd = m; best = i; } } } return best; }
 const punt = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 stage.addEventListener('pointerdown', e => { if (e.target.closest('#uit,#toast,#uitL,#uitR,.bij') || !R || sleep) return; const [x, y] = punt(e); const gr = e.target.closest('.greep'); if (gr) { const i = +gr.parentNode.dataset.i; advance(); sleep = { greep: true, i, id: e.pointerId, af: wereldX(x) - st.pots[i].x }; vuil = true; try { stage.setPointerCapture(e.pointerId); } catch (_) {} return; }
-  sleep = { x, y, i: raak(x, y), id: e.pointerId, o: doel.o, p: pan, nu: x, pot: false, weg: false }; try { stage.setPointerCapture(e.pointerId); } catch (_) {} });
+  const i0 = raak(x, y); /* een lege pot pak je bij de pot zelf vast, niet in de lucht erboven */
+  sleep = { x, y, i: i0, opPot: i0 != null && y > scherm(plek(i0).x, plek(i0).y + 14, 0)[1], id: e.pointerId, o: doel.o, p: pan, nu: x, pot: false, weg: false }; try { stage.setPointerCapture(e.pointerId); } catch (_) {} });
 stage.addEventListener('pointermove', e => { if (!sleep || e.pointerId !== sleep.id) return; const [x, y] = punt(e); if (sleep.greep) { if (schuif(sleep.i, wereldX(x) - sleep.af)) glijNaar(); vuil = true; return; } const dx = x - sleep.x, dy = y - sleep.y; if (!sleep.weg && Math.hypot(dx, dy) < 8) return; sleep.weg = true;
   if (sel != null && !moving) { doel.o = Math.max(-.95, Math.min(.95, sleep.o - dx * .006)); return; }
-  sleep.nu = x; sleep.ny = y; if (moving || !sleep.pot && !(sleep.i != null && (st.pots[sleep.i].p || st.pots[sleep.i].glas))) { pan = sleep.p - dx / stage.clientWidth * zichtHoog(view.h, view.w, view.s) * cam.aspect; klemPan(); if (rand(1) - rand(-1) > 116) doel.x = view.x = pan; vuil = true; return; }
+  sleep.nu = x; sleep.ny = y; if (moving || !sleep.pot && !(sleep.i != null && (st.pots[sleep.i].p || st.pots[sleep.i].glas || sleep.opPot))) { pan = sleep.p - dx / stage.clientWidth * zichtHoog(view.h, view.w, view.s) * cam.aspect; klemPan(); if (rand(1) - rand(-1) > 116) doel.x = view.x = pan; vuil = true; return; }
   sleep.pot = true; volg(); });
 /* De opgepakte pot klikt van vak naar vak over het raster, een stukje opgetild. De buren schuiven meteen opzij,
    dus je ziet al hoe het wordt. Elke stap rekent vanaf de indeling van vóór het slepen. */
