@@ -18,8 +18,8 @@ const SOORTEN = {
   /* alocasia: knolletjes in de grond lopen uit; haal ze eruit en laat ze wortelen in het water */
   alocasia: { zeld: 'super', naam: 'Alocasia Polly', slot: 11000, koop: 600, node: 183.3, stekw: 110, mak: 2, snel: 1, knol: 1, bak: 3, onder: 'De hoofdknol met losse knolletjes', groei: 9000, max: 3, glas: 2, glasTot: .2, start: [.28], knip: { baby: true } },
   coleus: { zeld: 'rare', naam: 'Coleus Wizard Rose', slot: 2300, koop: 150, node: 23, stekw: 18.4, perNode: true, mak: 3, snel: 3, grond: true, onder: 'Een dichte kluwen fijne wortels', groei: 1500, max: 2, glas: 2, glasTot: .2, start: [.3], knip: { vanaf: .4, kost: .2 } },
-  hoya: { zeld: 'epic', naam: 'Hoya Flamingo Dream', slot: 8750, koop: 450, node: 54.7, stekw: 43.8, perNode: true, mak: 2, snel: 2, onder: 'Een klein bosje wortels', groei: 6750, max: 3, glas: 2, glasTot: .2, start: [.3], knip: { vanaf: .5, kost: .18 } },
-  calli: { zeld: 'epic', naam: 'Hoya Black Cat', slot: 16000, koop: 800, node: 145.5, stekw: 116.4, perNode: true, mak: 2, snel: 1, grond: true, onder: 'Een klein bosje wortels', groei: 8000, max: 2, glas: 2, glasTot: .2, start: [.3], knip: { vanaf: .5, kost: .18 } },
+  hoya: { zeld: 'mythic', naam: 'Hoya Flamingo Dream', slot: 14000, koop: 700, node: 87.5, stekw: 70, perNode: true, mak: 2, snel: 2, onder: 'Een klein bosje wortels', groei: 6750, max: 3, glas: 2, glasTot: .2, start: [.3], knip: { vanaf: .5, kost: .18 } },
+  calli: { zeld: 'mythic', naam: 'Hoya Black Cat', slot: 25000, koop: 1250, node: 227.3, stekw: 181.8, perNode: true, mak: 2, snel: 1, grond: true, onder: 'Een klein bosje wortels', groei: 8000, max: 2, glas: 2, glasTot: .2, start: [.3], knip: { vanaf: .5, kost: .18 } },
   retic: { zeld: 'mythic', naam: 'Alocasia Reticulata', slot: 21250, koop: 750, node: 354.2, stekw: 210, mak: 2, snel: 1, knol: 1, bak: 3, onder: 'De hoofdknol met losse knolletjes', groei: 9000, max: 2, glas: 2, glasTot: .2, start: [.28], knip: { baby: true } }
 };
 /* zeldzaamheid: van laag naar hoog, zo staan ze ook in de shop: [naam, kleur, lichte achtergrond, donkere tekst]. Welke plant wat is, staat hierboven bij zeld */
