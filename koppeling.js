@@ -15,7 +15,6 @@ if (SPIRITUAL.url && SPIRITUAL.sleutel) {
   const wachtwoord = async mail => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`spiritual-pressure:${mail.trim().toLowerCase()}:cloud-save`)))).map(b => b.toString(16).padStart(2, '0')).join('');
   let gezien = null;
   const lees = (o, k) => { try { return JSON.parse(o[k]); } catch (e) { return null; } };
-  const dag = t => { const d = new Date(t); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };
   /* minuten van een sjabloontaak: die staan niet in totalTimeSpent */
   const sjabloon = t => t.durationMinutes > 0 ? 0 : t.templateBatchId && !t.templateCustom && /\bDS\b/i.test(t.name) || t.templateCustom ? 60 : t.templateBatchId ? Number((/(\d+)\s*min/i.exec(t.name) || [])[1] || 2) : 0;
 
@@ -31,12 +30,13 @@ if (SPIRITUAL.url && SPIRITUAL.sleutel) {
       const wie = '&user_id=eq.' + encodeURIComponent(login.id), t = await vraag('/rest/v1/cloud_saves?select=updated_at' + wie); if (!t || !t[0] || t[0].updated_at === gezien) return null;
       const d = await vraag('/rest/v1/cloud_saves?select=data,updated_at' + wie); if (!d || !d[0]) return null; gezien = d[0].updated_at; return d[0].data;
     },
-    /* vergelijkt met wat al geteld is. De eerste keer tellen de taken van vandaag mee, oudere niet. */
+    /* vergelijkt met wat al geteld is. Alleen taken die na het eerste inloggen zijn afgerond tellen mee ('@' + account = dat moment). */
     tel(save, oud) {
       const sp = JSON.parse(JSON.stringify(oud || {})); let minuten = 0, anders = false;
+      const ik = '@' + login.id; if (!sp[ik]) { sp[ik] = Date.now(); anders = true; } const sinds = sp[ik];
       for (const sleutel of Object.keys(save).filter(k => k.startsWith('spiritual_pressure_profile_'))) {
         const p = lees(save, sleutel); if (!p) continue; const id = sleutel.slice(27), klaar = [...(p.tasks || []), ...(p.themeTasks || [])].filter(t => t && t.completed && t.completedAt), totaal = Number(p.totalTimeSpent) || 0, los = klaar.filter(t => sjabloon(t) > 0);
-        if (!sp[id]) { sp[id] = { tot: totaal, ids: los.map(t => t.id) }; anders = true; const nu = dag(Date.now()); minuten += klaar.concat((p.completedCustomMissions || []).filter(t => t && t.completedAt)).filter(t => dag(t.completedAt) === nu).reduce((s, t) => s + (sjabloon(t) || Number(t.durationMinutes) || 0), 0); continue; }
+        if (!sp[id]) { sp[id] = { tot: totaal, ids: los.map(t => t.id) }; anders = true; minuten += klaar.concat((p.completedCustomMissions || []).filter(t => t && t.completedAt)).filter(t => +new Date(t.completedAt) > sinds).reduce((s, t) => s + (sjabloon(t) || Number(t.durationMinutes) || 0), 0); continue; }
         const q = sp[id]; if (totaal > q.tot) { minuten += totaal - q.tot; q.tot = totaal; anders = true; }
         for (const t of los) if (!q.ids.includes(t.id)) { q.ids.push(t.id); minuten += sjabloon(t); anders = true; } q.ids = q.ids.slice(-400);
       }
