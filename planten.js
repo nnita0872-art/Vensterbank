@@ -812,7 +812,7 @@ function pot(kleur, leeg) {
 }
 /* doorzichtige versie van een blad- of stengelmateriaal, en de lichtrode rand om een stek aan te wijzen */
 const IJL = new WeakMap(), RAND = new WeakMap(), zusje = (m, W, f) => { if (W.has(m)) return W.get(m); const k = m.clone(); k.onBeforeCompile = m.onBeforeCompile; k.customProgramCacheKey = m.customProgramCacheKey; f(k, m); W.set(m, k); return k; };
-const ijlMat = m => zusje(m, IJL, k => { k.transparent = true; k.opacity = .36; k.depthWrite = false; k.alphaToCoverage = false; if (k.alphaTest) k.alphaTest = .16; });
+const ijlMat = m => zusje(m, IJL, k => { k.transparent = true; k.opacity = .06; k.depthWrite = false; k.alphaToCoverage = false; if (k.alphaTest) k.alphaTest = .027; });
 const randMaat = { value: new T3.Vector2(0, 0) }, HOEK = new Float32Array(Array.from({ length: 12 }, (_, i) => i / 12 * 6.2832));
 /* wijst een stek aan: een gladde rand eromheen, en de stek zelf komt even voor de andere stekken langs */
 function omlijn(k) { const ms = k.children.filter(m => m.isMesh && m.geometry.attributes.aLaag), n = []; ms.forEach((m, i) => { const a = m.geometry, q = new T3.InstancedBufferGeometry(); for (const x in a.attributes) if (x !== 'aLaag') q.setAttribute(x, a.attributes[x]); q.setIndex(a.index); q.setAttribute('aLaag', new T3.InstancedBufferAttribute(new Float32Array(12), 1)); q.setAttribute('aHoek', new T3.InstancedBufferAttribute(HOEK, 1)); q.instanceCount = 12;
