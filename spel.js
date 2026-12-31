@@ -35,6 +35,8 @@ const START_TIJD = 12 * TOKEN; // 1 uur om mee te beginnen, die krijg je zodra j
 const STEK_START = .08, STAP = 10;
 const WATER = 2 * 3600;       // zoveel groeitijd doe je met één keer water geven; daarna groeien ze half zo snel, ze gaan niet dood
 const AARDE_TRAAG = 1.5;     // direct in de aarde wortelen duurt anderhalf keer zo lang
+const MISLUKT = .05;         // kans dat een stek niet aanslaat: één keer in het water en één keer in de aarde
+const AANSLAAN = 1800;       // zoveel seconden (gewone klok) na het planten weet je of hij het in de aarde redt
 const KNOL_MAAK = .13, KNOL_RIJP = .3; // hoeveel groei er nodig is voor een nieuw knolletje, en tot het rijp is
 const WORTEL = 3600;         // een stek moet zoveel seconden (gewone klok) in het glas staan
 const GLAS_TRAAG = 5;        // en groeit daar zoveel keer langzamer
@@ -62,6 +64,7 @@ const klok = s => { s = Math.ceil(s); const u = Math.floor(s / 3600), m = Math.f
 
 /* Bewaard (v3): elke pot is {c: kleur, r: 0 = plank of 1 = vensterbank, x: plaats in cm, p: null of {s: soort, k: [{id, g: groei 0-1, b: babyplantjes}]}}
    l en r = uitbreidingen links en rechts, t: 'glas' = dit is een glas in plaats van een pot, inv = opgeruimd: {pot: [kleuren], glas: aantal}, los = losse stekken [{id, s, g, w: wortels 0-1}], een pot kan in plaats van p ook glas: {s, k: [{id, g, w}]} hebben, jong = gekochte planten die nog in een pot moeten, nat = water 0-1,
+   d = 1: niet aangeslagen, q = 0-1: net uit het water in de aarde gezet, z f ni dk lf kl nk = van welk stuk van welke plant de stek komt (zie planten.js),
    saldo = groeitijd over, run = seconden die de timer nog loopt, sp = welke taken uit Spiritual Pressure al meegeteld zijn, welkom = 1 als je het uur bij het inloggen al hebt gehad,
    h = hoogte van elke plank [plank, vensterbank, extra plank], r = 2 is de extra plank, inv.vol = opgeborgen potten met plant, p.v en p.m = te koop: wanneer de koper komt en voor hoeveel, markt = losse stekken die te koop staan */
 const KLEUREN = 6, leeg = (_, i) => ({ c: (i || 0) % KLEUREN, p: null });
@@ -105,27 +108,34 @@ const grens = p => Math.min(p.oud || 1, p.top || 9);
 const rijen = () => st.h[2] ? [0, 1, 2] : [0, 1], ruimte = r => { const h = st.h[r], b = rijen().map(x => st.h[x]).filter(x => x > h + 1); return b.length ? Math.min(...b) - 1.9 - h : 62; };
 /* de grootste maat die onder de plank erboven past */
 const topBij = (s, cm) => { for (let g = P.OUD; g > .1; g -= .02) if (hoogBij(s, g) <= cm) return g; return .1; };
-const hoogVan = q => q.p ? Math.max(...q.p.k.map(k => hoogBij(q.p.s, k.g))) : q.glas ? 19 : 11;
+/* een geknipte stek heeft meteen grote bladeren en is dus hoger dan een jong plantje van dezelfde groei */
+const hoogK = (s, k) => k.f === undefined ? hoogBij(s, k.g) : s === 'zamio' ? Math.max(hoogBij(s, k.g), 15.5 + Math.min(k.f, 7) * 2.35) : hoogBij(s, Math.min(P.OUD, k.g + (s === 'monstera' ? .3 : .1)));
+const hoogVan = q => q.p ? Math.max(...q.p.k.map(k => hoogK(q.p.s, k))) : q.glas ? 19 : 11;
 /* geld voor alles waar inmiddels een koper voor is */
 const wacht = soort => now() + (KOPER[soort][0] + Math.random() * (KOPER[soort][1] - KOPER[soort][0])) * 60000;
 function kopers() { let m = 0, n = 0, naam = ''; for (const q of st.pots) if (q.p && q.p.v && q.p.v <= st.t) { m += q.p.m; n++; naam = SOORTEN[q.p.s].naam; if (st.pots[sel] === q) { sel = null; kijk = false; snij = null; kaart = null; } q.p = null; }
   st.markt = (st.markt || []).filter(k => { if (k.t > st.t) return true; m += k.m; n++; naam = k.naam; return false; }); if (!n) return; st.geld += m; st.a = st.t; save(); toast(n > 1 ? `${n} dingen verkocht: +${geld(m)}` : `${naam} verkocht: +${geld(m)}`); if (R) kader(); }
 const grensK = (p, k) => grens(p) + (k.weg ? k.weg.length / 9.2 : 0) + Math.max(0, k.k2 || 0); // na het knippen van een tak groeit er een nieuwe bij
-const vast = k => k.w === undefined || k.w >= 1; // heeft hij al wortels?
+const vast = k => !k.d && (k.w === undefined || k.w >= 1); // heeft hij al wortels?
 /* maakt deze plant nog een uitloper? Een calathea kun je maar een paar keer verdelen */
 const maaktUit = (p, k) => { const o = SOORTEN[p.s]; return o.uit && vast(k) && p.k.length < o.max && (!o.delen || (!k.u && (k.v || 0) < o.delen)); };
 const maaktKnol = (p, k) => { const o = SOORTEN[p.s]; return o.knol && vast(k) && k.g > .4 && ((k.c || []).length < o.knol || k.c.some(c => c.r < 1)); };
-const groeit = p => p && !(p.p && p.p.v) && (p.glas ? p.glas.k.some(k => !k.kn && k.g < SOORTEN[p.glas.s].glasTot) : p.p && p.p.k.some(k => vast(k) && (k.g < grensK(p.p, k) || maaktUit(p.p, k) || maaktKnol(p.p, k))));
+const groeit = p => p && !(p.p && p.p.v) && (p.glas ? p.glas.k.some(k => !k.kn && !k.d && k.g < SOORTEN[p.glas.s].glasTot) : p.p && p.p.k.some(k => vast(k) && (k.g < grensK(p.p, k) || maaktUit(p.p, k) || maaktKnol(p.p, k))));
+/* slaat een stek niet aan, dan wordt hij bruin en blijft hij staan tot je hem weghaalt */
+const mislukt = (k, kans) => { if (Math.random() >= kans) return false; k.d = 1; k.w = .5; delete k.q; return true; };
+const treur = s => { toast(`Een stek van je ${SOORTEN[s].naam} is niet aangeslagen`); vuil = true; };
 function advance() {
   const t = now(); let dt = Math.max(0, (t - st.t) / 1000); st.t = t;
-  for (const q of st.pots) if (q.glas) { const klaar = q.glas.k.every(k => k.w >= 1); for (const k of q.glas.k) k.w = Math.min(1, k.w + dt / WORTEL); if (!klaar && q.glas.k.every(k => k.w >= 1)) toast(`Je ${SOORTEN[q.glas.s].naam} heeft wortels`); }
-    else if (q.p) for (const k of q.p.k) if (k.w !== undefined) { k.w += dt / WORTEL / AARDE_TRAAG; if (k.w >= 1) { delete k.w; toast(`Je ${SOORTEN[q.p.s].naam} heeft wortels`); } }
+  for (const q of st.pots) if (q.glas) { const g = q.glas, bezig = g.k.filter(k => !k.d && k.w < 1); let af = 0; for (const k of bezig) { k.w = Math.min(1, k.w + dt / WORTEL); if (k.w >= 1 && mislukt(k, MISLUKT)) af++; } if (af) treur(g.s); else if (bezig.length && g.k.every(k => k.d || k.w >= 1)) toast(`Je ${SOORTEN[g.s].naam} heeft wortels`); }
+    else if (q.p) for (const k of q.p.k) { if (k.d) continue;
+      if (k.w !== undefined) { k.w += dt / WORTEL / AARDE_TRAAG; if (k.w >= 1) { delete k.w; mislukt(k, MISLUKT * 2) ? treur(q.p.s) : toast(`Je ${SOORTEN[q.p.s].naam} heeft wortels`); } }
+      else if (k.q !== undefined) { k.q += dt / AANSLAAN; if (k.q >= 1) { delete k.q; if (mislukt(k, MISLUKT)) treur(q.p.s); } } }
   for (const q of st.pots) if (q.p) { const g = topBij(q.p.s, ruimte(q.r)); g < P.OUD - .01 ? q.p.top = g : delete q.p.top; }
   kopers(); if (!st.run) return;
   while (dt > 0 && st.run > 0) {
     if (!st.pots.some(groeit)) { st.saldo += st.run; st.run = 0; toast('Alles is volgroeid. De tijd die over was heb je terug.'); break; }
     const d = Math.min(dt, st.run, STAP), nat = st.nat > 0 ? 1 : .5; dt -= d; st.run = Math.max(0, st.run - d); st.nat = Math.max(0, st.nat - d / WATER);
-    for (const q of st.pots) if (q.glas) { const o = SOORTEN[q.glas.s]; for (const k of q.glas.k) if (!k.kn && k.g < o.glasTot) k.g = Math.min(o.glasTot, k.g + nat * d / o.groei / GLAS_TRAAG); }
+    for (const q of st.pots) if (q.glas) { const o = SOORTEN[q.glas.s]; for (const k of q.glas.k) if (!k.kn && !k.d && k.g < o.glasTot) k.g = Math.min(o.glasTot, k.g + nat * d / o.groei / GLAS_TRAAG); }
     for (const q of st.pots) if (q && q.p && !q.p.v) { const o = SOORTEN[q.p.s], f = nat * d / o.groei;
       for (const k of [...q.p.k]) { if (!vast(k)) continue; if (maaktKnol(q.p, k)) { k.c = k.c || []; for (const c of k.c) c.r = Math.min(1, c.r + f / KNOL_RIJP); if (k.c.length < o.knol) { k.m = (k.m || 0) + f * soms(k.id) / KNOL_MAAK; if (k.m >= 1) { k.m = 0; k.c.push({ id: st.n++, r: 0 }); } } } if (k.g < grensK(q.p, k)) k.g = Math.min(grensK(q.p, k), k.g + (k.g < 1 ? f : f / 2)); if (k.g > (o.uitVanaf || .5) && maaktUit(q.p, k)) { k.b = (k.b || 0) + f * soms(k.id) * (o.uitVaak || 1); if (k.b >= 1) { k.b = 0; k.v = (k.v || 0) + 1; q.p.k.push({ id: st.n++, g: .005, b: 0, u: 1 }); } } } }
     if (st.run <= 0) { st.run = 0; toast('De groeitijd is om'); st.a = t; save(); }
@@ -135,8 +145,10 @@ function advance() {
 const soms = id => .4 + 1.6 * P.dobbel(id + 7)();
 const kleintjes = p => p.k.filter(k => k.u && k.g >= STEK_START - 1e-6), uitlopers = p => kleintjes(p).length;
 const top = k => Math.max(20, Math.round(SOORTEN.pilea.vol * k.g / 5) * 5), grootste = p => p.k.reduce((a, b) => (!b.u && a.u) || (!b.u === !a.u && b.g > a.g) ? b : a);
-const waarde = p => { const o = SOORTEN[p.s]; return o.node ? p.k.reduce((s, k) => s + (k.u && k.g < STEK_START - 1e-6 ? 0 : o.node * Math.max(1, P.nodes(p.s, k))), 0) : p.k.reduce((s, k) => s + (k.u ? (k.g < STEK_START - 1e-6 ? 0 : Math.max(o.stekw, top(k))) : top(k)), 0); };
+const waarde = d => { const p = { s: d.s, k: d.k.filter(k => !k.d) }, o = SOORTEN[p.s]; return o.node ? p.k.reduce((s, k) => s + (k.u && k.g < STEK_START - 1e-6 ? 0 : o.node * Math.max(1, P.nodes(p.s, k))), 0) : p.k.reduce((s, k) => s + (k.u ? (k.g < STEK_START - 1e-6 ? 0 : Math.max(o.stekw, top(k))) : top(k)), 0); };
 const stekWaarde = k => SOORTEN[k.s].stekw * (SOORTEN[k.s].perNode && !k.kn ? Math.max(1, P.nodes(k.s, k)) : 1);
+/* wat één volgroeide plant op de aanbevolen maat gemiddeld opbrengt: dat staat in de shop */
+const volPrijs = s => { let t = 0; for (let i = 1; i <= 30; i++) t += waarde({ s, k: [{ id: i * 7, g: 1 }] }); return Math.round(t / 30 / 5) * 5; };
 const losse = (s, wortels) => st.los.filter(k => k.s === s && (wortels === undefined || (k.w >= 1) === wortels));
 const pak = id => { const i = st.los.findIndex(k => k.id === +id); return i < 0 ? null : st.los.splice(i, 1)[0]; };
 /* hoeveel stekken je nu kunt maken */
@@ -202,8 +214,10 @@ const samen = (...d) => { const o = new THREE.Group(); o.add(...d); return o; };
 /* de rest van de plaatjes komt één voor één als het spel al draait; wie de shop meteen opent krijgt ze direct */
 function maakFotos(alles) { for (const k in SOORTEN) { if (foto[k + 'jong']) continue; const o = SOORTEN[k], gr = [{ id: 29, g: .85 }, ...(k === 'pothos' || k === 'hoya' ? [{ id: 31, g: .6 }, { id: 35, g: .7 }] : [])], [h, hj] = BEELD[k];
   maakFoto(k + 'groot', samen(P.pot(0), P.plant(k, gr)), h, k === 'pothos' || k === 'hoya' ? -.5 : h / 2 - 1.5); maakFoto(k + 'jong', samen(P.pot(0), P.plant(k, o.start.map((g, i) => ({ id: 70 + i, g })))), hj, hj / 2 - 1.5); if (!alles) break; } if (!alles && Object.keys(SOORTEN).some(k => !foto[k + 'jong'])) setTimeout(maakFotos, 350); maakFoto('glas', () => P.glas('pothos', []), 13, 5); maakFoto('bak', () => P.bak([]), 11, 2.5); }
-/* van elke losse stek een eigen plaatje: in het glas, of in een pot als hij wortels heeft */
-const stekFoto = k => { if (k.kn && k.w < 1) return `<img src="${maakFoto('knol' + Math.floor(k.w * 4) + k.id, () => P.bak([k]), 11, 2.8)}" alt="">`; const h = BEELD[k.s][2]; return `<img src="${maakFoto('stek' + k.id + (k.w >= 1 ? 'p' : 'g'), () => k.w >= 1 ? samen(P.pot(0), P.plant(k.s, [k])) : P.glas(k.s, [k]), h, h / 2 - 1.5)}" alt="">`; };
+/* van elke losse stek een eigen plaatje: precies de stek zoals je hem hebt geknipt, met de wortels die hij al heeft */
+const stekFoto = k => { if (k.kn && k.w < 1) return `<img src="${maakFoto('knol' + Math.floor(k.w * 4) + k.id, () => P.bak([k]), 11, 2.8)}" alt="">`;
+  const n = 'stek' + k.id + '.' + Math.floor(k.w * 4) + '.' + k.g.toFixed(2); if (!foto[n] && R) { const o = P.stek(k.s, k), d = new THREE.Box3().setFromObject(o), c = d.getCenter(new THREE.Vector3()), m = d.getSize(new THREE.Vector3()); o.position.x -= c.x; o.position.z -= c.z; maakFoto(n, o, Math.max(m.x, m.y, 7) * 1.12 + m.z * .1, c.y); }
+  return `<img src="${foto[n] || ''}" alt="">`; };
 const plaat = (k, soort) => foto[k + soort] ? `<img src="${foto[k + soort]}" alt="">` : '';
 const schaduw = () => { vuil = true; };
 function maat() { boven = document.querySelector('header').offsetHeight + 24; document.body.style.setProperty('--boven', boven + 'px'); const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.setSize(w, h, false); cam.aspect = w / h; camera(); }
@@ -223,7 +237,7 @@ const omg = i => { const x = plek(i).x; return { planken: rijen().map(r => st.h[
 /* potten en glazen in de buurt: daar blijven bladeren ook van af */
 const buren = i => { const l = plek(i), o = []; st.pots.forEach((q, j) => { const m = plek(j); if (j !== i && Math.abs(m.x - l.x) < 46) o.push({ x: m.x - l.x, y: m.y - l.y, glas: !!q.t, vlak: groepen[j] ? groepen[j].vlak : null }); }); return o; };
 const buurt = i => (sleep && sleep.pot) || til ? (groepen[i] || {}).buurt || '' : buren(i).map(b => [b.x, b.y, +b.glas]).join(';') + '|' + st.h;
-const sleutel = (q, i) => (q && q.p && (q.p.s === 'pothos' || q.p.s === 'hoya') ? [omg(i).l, omg(i).r].join() : '') + ':' + (q && q.p ? buurt(i) : '') + ':' + (q ? (q.t || '') + q.c + (q.p ? q.p.s + q.p.k.map(k => [k.id, Math.round(k.g * 900), k.u || 0, JSON.stringify([k.cut, k.weg, k.v, k.k2, k.cut2]), snij && st.pots[sel] === q ? 'S' + JSON.stringify(snij.keus) : '', kijk && st.pots[sel] === q ? 'R' + (k.w || '') + (k.c || []).map(c => c.id + c.r.toFixed(3)) : '']).join() : q.glas ? 'glas' + q.glas.s + q.glas.k.map(k => [k.id, Math.round(k.g * 900), k.w.toFixed(3)]).join() : '') : '');
+const sleutel = (q, i) => (q && q.p && (q.p.s === 'pothos' || q.p.s === 'hoya') ? [omg(i).l, omg(i).r].join() : '') + ':' + (q && q.p ? buurt(i) : '') + ':' + (q ? (q.t || '') + q.c + (q.p ? q.p.s + q.p.k.map(k => [k.id, Math.round(k.g * 900), k.u || 0, JSON.stringify([k.cut, k.weg, k.v, k.k2, k.cut2, k.d]), snij && st.pots[sel] === q ? 'S' + JSON.stringify(snij.keus) : '', kijk && st.pots[sel] === q ? 'R' + (k.w || '') + (k.c || []).map(c => c.id + c.r.toFixed(3)) : '']).join() : q.glas ? 'glas' + q.glas.s + q.glas.k.map(k => [k.id, Math.round(k.g * 900), k.w.toFixed(3), k.d]).join() : '') : '');
 function bouwPotten(alles) {
   for (let i = 0; i < st.pots.length; i++) {
     const q = st.pots[i], bu = buurt(i), k = sleutel(q, i), g = groepen[i]; if (g ? g.k === k : !k) continue;
@@ -300,7 +314,7 @@ $('planken').addEventListener('click', e => { if (!e.target.closest('.weg') || s
 /* prijskaartje bij planten die te koop staan */
 function prijsjes(zoom) { const l = zoom ? [] : st.pots.map((q, i) => i).filter(i => st.pots[i].p && st.pots[i].p.v), k = l.map(i => i + ':' + st.pots[i].p.m).join(); if ($('prijzen').dataset.k !== k) { $('prijzen').dataset.k = k; $('prijzen').innerHTML = l.map(i => `<span class="prijs">${geld(st.pots[i].p.m)}</span>`).join(''); } l.forEach((i, n) => { const o = groepen[i] ? groepen[i].o.position : plek(i), [x, y] = scherm(o.x, o.y + 4.4, 0), e = $('prijzen').children[n].style; e.left = x + 'px'; e.top = y + 'px'; }); }
 /* balkje onder elk glas: hoe ver de wortels zijn */
-function balken() { st.pots.forEach((q, i) => { const b = $('s' + i); if (!b) return; const e = b.firstChild; e.hidden = !q.glas; if (q.glas) { const w = Math.min(...q.glas.k.map(k => k.w)); e.firstChild.style.width = w * 100 + '%'; e.classList.toggle('klaar', q.glas.k.some(k => k.w >= 1)); } }); }
+function balken() { st.pots.forEach((q, i) => { const b = $('s' + i); if (!b) return; const e = b.firstChild; e.hidden = !q.glas || doden(q) > 0; if (!e.hidden) { const w = Math.min(...q.glas.k.map(k => k.w)); e.firstChild.style.width = w * 100 + '%'; e.classList.toggle('klaar', q.glas.k.some(k => k.w >= 1)); } }); }
 function raak(x, y) { let best = null, bd = 1e9; for (let i = 0; i < st.pots.length; i++) { const l = plek(i), br = st.pots[i].t ? 6 : KOL / 2, [a, b] = scherm(l.x - br, l.y - 4, 5), [c, d] = scherm(l.x + br, l.y + Math.min(43, ruimte(st.pots[i].r) - 1), 0); if (x >= a && x <= c && y >= d && y <= b) { const m = Math.abs(x - (a + c) / 2); if (m < bd) { bd = m; best = i; } } } return best; }
 const isLeeg = q => !q.p && !q.glas;
 const punt = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -356,21 +370,21 @@ stage.addEventListener('contextmenu', e => e.preventDefault());
    Onderin staat alles wat je hebt. Eén ding is gekozen; een tik op een plusje, pot of glas zet het daar meteen neer. */
 function spullen() { const n = {}, l = []; st.inv.pot.forEach(c => { n[c] = (n[c] || 0) + 1; }); for (const c in n) l.push({ k: 'pot.' + c, c: +c, naam: 'Pot', n: n[c], img: `<img src="${potFoto(+c)}" alt="">` }); if (st.inv.glas) l.push({ k: 'glas', t: 'glas', naam: 'Glas', n: st.inv.glas, img: `<img src="${maakFoto('glas', () => P.glas('pothos', []), 13, 5)}" alt="">` }); if (st.inv.bak) l.push({ k: 'bak', t: 'bak', naam: 'Laag bakje', n: st.inv.bak, img: `<img src="${maakFoto('bak', () => P.bak([]), 11, 2.5)}" alt="">` });
   st.inv.vol.forEach((v, i) => l.push({ k: 'vol.' + i, vol: v, naam: SOORTEN[v.p.s].naam + ' in pot', n: '', img: `<img src="${maakFoto('vol' + v.c + v.p.s + v.p.k.map(k => k.id + '-' + k.g.toFixed(2)).join(), () => samen(P.pot(v.c), P.plant(v.p.s, v.p.k)), Math.max(24, hoogVan(v) + 3), hoogVan(v) / 2)}" alt="">` }));
-  for (const [s, o] of soorten) { if (st.jong[s]) l.push({ k: 'jong.' + s, s, plant: 1, naam: o.naam, n: st.jong[s], img: plaat(s, 'jong') }); for (const [pre, tekst, f] of [['stek', 'stek met wortels', k => k.w >= 1], ['nat', o.grond ? 'stek voor in water of aarde' : 'stek voor in water', k => k.w < 1 && !k.kn], ['knol', 'knolletje voor in een laag bakje', k => k.w < 1 && k.kn]]) { const x = st.los.filter(k => k.s === s && f(k)); if (x.length) l.push({ k: pre + '.' + s, s, plant: 1, nat: pre !== 'stek', kn: pre === 'knol', id: x[0].id, naam: o.naam + ', ' + tekst, n: x.length, img: stekFoto(x[0]) }); } }
+  for (const [s, o] of soorten) { if (st.jong[s]) l.push({ k: 'jong.' + s, s, plant: 1, naam: o.naam, n: st.jong[s], img: plaat(s, 'jong') }); for (const [pre, tekst, f] of [['stek', 'stek met wortels', k => k.w >= 1], ['nat', o.grond ? 'stek voor in water of aarde' : 'stek voor in water', k => k.w < 1 && !k.kn], ['knol', 'knolletje voor in een laag bakje', k => k.w < 1 && k.kn]]) { const x = st.los.filter(k => k.s === s && f(k)); if (pre === 'knol') { if (x.length) l.push({ k: 'knol.' + s, s, plant: 1, nat: true, kn: true, id: x[0].id, naam: o.naam + ', ' + tekst, n: x.length, img: stekFoto(x[0]) }); } else for (const k of x) l.push({ k: pre + '.' + k.id, s, plant: 1, nat: pre !== 'stek', id: k.id, naam: o.naam + ', ' + tekst, n: 1, los: 1, img: stekFoto(k) }); } }
   if (!st.h[2]) l.push({ k: 'plank', plank: 1, naam: 'Extra plank, gratis', n: '', img: '<svg viewBox="0 0 54 54" aria-hidden="true"><path fill="#6b4632" d="M5 24h44v7H5z"/><path fill="#8a5f45" d="M8 20h38l3 4H5z"/></svg>' }); return l; }
 const inHand = () => spullen().find(x => x.k === hand);
 /* kies wat nog op voorraad is, het liefst iets van dezelfde soort */
-function kiesHand(liefst) { const l = spullen(), begin = String(liefst || '').split('.')[0]; hand = (l.find(x => x.k === liefst) || l.find(x => begin && begin !== 'vol' && x.k.split('.')[0] === begin) || {}).k || null; }
+function kiesHand(liefst) { const l = spullen(), begin = String(liefst || '').split('.')[0]; hand = (l.find(x => x.k === liefst) || l.find(x => begin && x.s && x.k.split('.')[0] === begin && x.s === String(liefst).split('.')[1]) || l.find(x => begin && begin !== 'vol' && x.k.split('.')[0] === begin) || {}).k || null; }
 function richtIn(liefst) { sel = null; kijk = false; snij = null; kaart = null; inricht = true; if (R) maakFotos(true); kiesHand(liefst); draw(true); if (!sleep) kader(); vuil = true; }
 /* past dit op die pot of dat glas? */
 function past(q, x) { if (x.plank || x.vol) return false; const o = SOORTEN[x.s]; if (!x.plant) return isLeeg(q) && (x.t ? q.t !== x.t : !!q.t || q.c !== x.c);
   if (x.nat && q.t) return q.t === (x.kn ? 'bak' : 'glas') && (isLeeg(q) || (q.glas.s === x.s && q.glas.k.length < (x.kn ? o.bak : o.glas)));
   if (q.t || (q.p && q.p.v) || (x.nat && (x.kn || !o.grond))) return false; return isLeeg(q) || (x.k[0] !== 'j' && q.p.s === x.s && q.p.k.length < o.max); }
 /* zet een losse stek in de aarde; zonder wortels moet hij daar eerst nog wortelen */
-const vorm = k => ({ ...(k.bo !== undefined ? { bo: k.bo } : {}), ...(k.v ? { v: k.v } : {}), ...(k.cut ? { cut: k.cut } : {}) }); // hoe de stek geknipt is
-const inAarde = k => ({ id: k.id, g: k.g, b: 0, ...vorm(k), ...(k.w < 1 ? { w: k.w } : {}) }), inWater = k => ({ id: k.id, g: k.g, w: k.w, ...vorm(k), ...(k.kn ? { kn: 1 } : {}) });
+const vorm = k => Object.fromEntries(['bo', 'v', 'cut', 'cut2', 'k2', 'rr', 'weg', 'z', 'f', 'ni', 'dk', 'lf', 'kl', 'nk'].filter(x => k[x] !== undefined).map(x => [x, k[x]])); // hoe de stek geknipt is
+const inAarde = k => ({ id: k.id, g: k.g, b: 0, ...vorm(k), ...(k.w < 1 ? { w: k.w } : { q: 0 }) }), inWater = k => ({ id: k.id, g: k.g, w: k.w, ...vorm(k), ...(k.kn ? { kn: 1 } : {}) });
 function zetOp(i) { advance(); const q = st.pots[i], x = inHand(); if (!x || !past(q, x)) return;
-  if (x.plant) { if (x.k[0] === 'j') { st.jong[x.s]--; q.p = { s: x.s, k: SOORTEN[x.s].start.map(nieuw) }; } else { const k = pak(x.id); if (q.t) { q.glas = q.glas || { s: x.s, k: [] }; q.glas.k.push(inWater(k)); } else { q.p = q.p || { s: x.s, k: [] }; q.p.k.push(inAarde(k)); } } }
+  if (x.plant) { if (x.k[0] === 'j') { st.jong[x.s]--; q.p = { s: x.s, k: SOORTEN[x.s].start.map(nieuw) }; } else { const k = pak(x.id); if (q.t) { q.glas = q.glas || { s: x.s, k: [] }; q.glas.k.push(inWater(k)); } else { q.p = q.p || { s: x.s, k: [] }; q.p.k.push(inAarde(k)); } } kiesHand(hand.split('.')[0] + '.' + x.s); return acted(); }
   else { const was = st.pots.map(p => [p, p.r, p.x]), t0 = q.t, c0 = q.c; if (x.t) q.t = x.t; else { delete q.t; q.c = x.c; }
     if (!schikRij(q)) { terugzetten(was); q.t = t0; q.c = c0; if (!t0) delete q.t; return toast('Een pot is breder, daar is hier geen ruimte voor'); }
     x.t ? st.inv[x.t]-- : st.inv.pot.splice(st.inv.pot.indexOf(x.c), 1); t0 ? st.inv[t0]++ : st.inv.pot.push(c0); glijNaar(); }
@@ -408,14 +422,17 @@ const sluit = '<button id="stop" class="sluit">Sluiten</button>';
 const potFoto = c => foto['pot' + c] || maakFoto('pot' + c, P.pot(c), 15, 5.2);
 /* bij Leeftijd: per plant hoe groot hij nu is (oranje) en hoe groot hij mag worden (groen); 100% is de aanbevolen maat */
 function limieten(p) { if (!$('m0')) return; const pc = g => Math.round(g * 100), br = g => Math.min(100, g / P.OUD * 100) + '%'; p.k.forEach((k, i) => { if (!$('m' + i)) return; const m = grensK(p, k); $('m' + i).style.width = br(m); $('g' + i).style.width = br(k.g); zet('l' + i, k.g > m + .005 ? `${pc(k.g)}%, groeit niet verder` : `${pc(k.g)}% van ${pc(m)}%`); }); const laag = p.top && p.top < (p.oud || 1) - .01; $('limnog').hidden = !laag; if (laag) zet('limnog', 'Hoger kan nu niet door de plank erboven'); }
+const doden = q => ((q.p || q.glas || {}).k || []).filter(k => k.d).length;
 function panel(force) {
   const p0v = sel != null && st.pots[sel].p ? st.pots[sel].p.v : 0;
-  const p = sel != null ? st.pots[sel].p : null, k = [sel, moving, kaart, p0v, (st.markt || []).length, st.run > 0, st.saldo > 0, p ? p.k.map(k => k.id).join('-') : '', sel != null && st.pots[sel].glas ? 'glas' + st.pots[sel].glas.k.length + '.' + st.pots[sel].glas.k.filter(k => k.w >= 1).length : '', tab, snij && JSON.stringify(snij.keus), kijk && p ? 'r' + rijp(p) + '.' + p.k.reduce((a, k) => a + (k.c || []).length, 0) : '', p ? p.k.map(k => vast(k) ? 1 : 0).join('') : '', inricht && hand + JSON.stringify([!!(sleep && sleep.pot), st.h.length, st.inv, st.jong, st.los.map(k => k.id)])].join();
+  const p = sel != null ? st.pots[sel].p : null, k = [sel, moving, kaart, p0v, (st.markt || []).length, st.run > 0, st.saldo > 0, p ? p.k.map(k => k.id).join('-') : '', sel != null && st.pots[sel].glas ? 'glas' + st.pots[sel].glas.k.length + '.' + st.pots[sel].glas.k.filter(k => k.w >= 1).length : '', tab, snij && JSON.stringify(snij.keus), kijk && p ? 'r' + rijp(p) + '.' + p.k.reduce((a, k) => a + (k.c || []).length, 0) : '', p ? p.k.map(k => k.d ? 2 : vast(k) ? 1 : 0).join('') : sel != null && st.pots[sel].glas ? st.pots[sel].glas.k.map(k => k.d || 0).join('') : '', inricht && hand + JSON.stringify([!!(sleep && sleep.pot), st.h.length, st.inv, st.jong, st.los.map(k => k.id)])].join();
   if (R && (kaart === 'shop' || (sel != null && !st.pots[sel].p))) maakFotos(true);
   if (force || k !== pkey) { const nieuwe = k !== pkey; pkey = k; const f = document.activeElement && document.activeElement.id; let h = '', e = $('panel');
-    if (inricht) { const l = spullen(), x = inHand(); h = `<div class="balk">${l.map(o => `<button id="hand-${o.k}" aria-pressed="${o.k === hand}" aria-label="${o.naam}, ${o.n}">${o.img}<b>${o.n}</b></button>`).join('')}${l.length ? '' : '<p>Je inventory is leeg</p><button id="naar-potten" class="naar">Shop</button>'}</div>` + `<p class="hint">${x ? x.naam : sleep && sleep.pot ? 'Laat hier los om op te bergen' : 'Kies iets, of sleep een pot hierheen'}</p>`; }
+    if (inricht) { const l = spullen(), x = inHand(); h = `<div class="balk">${l.map(o => `<button id="hand-${o.k}" aria-pressed="${o.k === hand}" aria-label="${o.naam}, ${o.n}">${o.img}${o.los ? '' : `<b>${o.n}</b>`}</button>`).join('')}${l.length ? '' : '<p>Je inventory is leeg</p><button id="naar-potten" class="naar">Shop</button>'}</div>` + `<p class="hint">${x ? x.naam : sleep && sleep.pot ? 'Laat hier los om op te bergen' : 'Kies iets, of sleep een pot hierheen'}</p>`; }
     else if (moving) h = `<div class="row"><p>Tik op de pot waar hij heen moet.</p>${btn('stop', 'Annuleren')}</div>`;
-    else if (p && snij) { const u = snij.keus, t = u && p.k.find(k => k.id === u.id), o = SOORTEN[p.s]; let wat = 'Tik op een plek om te knippen'; if (t) { if (o.knip.baby) wat = o.knip.wortels ? 'Een deel met eigen wortels' : 'Een jong plantje'; else { const n = P.knip(p.s, t, u.m, st.n).n; wat = p.s === 'zamio' ? 'Eén tak' : `Stek met ${n} node${n > 1 ? 's' : ''}`; } }
+    else if (sel != null && !kijk && doden(st.pots[sel])) { const n = doden(st.pots[sel]), o = SOORTEN[(p || st.pots[sel].glas).s]; h = `<div class="row"><div><h2>${o.naam}</h2><p>${n > 1 ? n + ' stekken zijn' : 'Deze stek is'} niet aangeslagen</p></div>${btn('ruim', 'Weghalen', 0, 1)}</div>`; }
+    else if (sel != null && (kaart === 'erbij' || kaart === 'water3')) { const s = (p || st.pots[sel].glas).s, bk = st.pots[sel].t === 'bak', l = p ? losse(s, true) : losse(s, false).filter(k => !!k.kn === bk); h = `<div class="row"><h2>Welke stek?</h2>${btn('terug', 'Terug')}</div><div class="kies" style="margin-top:8px">${l.map(k => `<button id="${kaart}-${k.id}" aria-label="${SOORTEN[s].naam}">${stekFoto(k)}</button>`).join('')}</div>`; }
+    else if (p && snij) { const u = snij.keus, t = u && p.k.find(k => k.id === u.id), o = SOORTEN[p.s]; let wat = 'Tik op een plek om te knippen'; if (t) { if (o.knip.baby) wat = o.knip.wortels ? 'Een deel met eigen wortels' : 'Een jong plantje'; else { const n = P.knip(p.s, t, u.m, p.k.length).n; wat = p.s === 'zamio' ? 'Eén tak' : `Stek met ${n} node${n > 1 ? 's' : ''}`; } }
       h = `<div class="row"><h2>${wat}</h2>${t ? btn('snijd', 'Knippen', 0, 1) : btn('snijuit', 'Terug')}</div>`; }
     else if (p && p.v) h = `<div class="row"><div><h2>${SOORTEN[p.s].naam}</h2><p id="koper"></p></div>${btn('nietkoop', 'Toch houden')}</div>`;
     else if (p && kijk) { const n = rijp(p), al = p.k.reduce((a, k) => a + (k.c || []).length, 0), o = SOORTEN[p.s]; h = `<div class="row"><h2>${o.naam}</h2>${btn('kijkuit', 'Terug')}</div><p>${o.onder}</p>` + (o.knol ? `<p><b>${n ? `${n} rijp${n > 1 ? 'e' : ''} knolletje${n > 1 ? 's' : ''}: tik erop om te pakken` : al ? 'De knolletjes zijn nog niet rijp' : 'Nog geen losse knolletjes'}</b></p>` : ''); }
@@ -429,7 +446,7 @@ function panel(force) {
     else if (kaart === 'shop') { const vk = soorten.filter(([s]) => losse(s).length), c = uitbreidPrijs(st.l + st.r), vol = st.l + st.r >= MAX_UITBREIDING, pc = extraPrijs(st.extra || 0);
       h = `<div class="tabs" role="tablist">${[['planten', 'Planten'], ['potten', 'Potten']].map(([k, t]) => `<button id="tab-${k}" role="tab" aria-selected="${tab === k}">${t}</button>`).join('')}</div>` + sluit;
       if (tab === 'potten') h += `<div class="winkel spul"><div><img src="${potFoto(st.n % KLEUREN)}" alt=""><b>Pot</b>${btn('koop-pot', geld(pc), st.geld < pc, 1)}</div><div><img src="${maakFoto('glas', () => P.glas('pothos', []), 13, 5)}" alt=""><b>Glas</b>${btn('koop-glas', geld(GLAS_PRIJS), st.geld < GLAS_PRIJS, 1)}</div><div><img src="${maakFoto('bak', () => P.bak([]), 11, 2.5)}" alt=""><b>Laag bakje</b>${btn('koop-bak', geld(BAK_PRIJS), st.geld < BAK_PRIJS, 1)}</div></div><h3>Ruimte voor 2 potten kopen</h3>` + (vol ? '<p>Je raam is op zijn breedst</p>' : `<div class="acts">${btn('breder-links', '← Links ' + geld(c), st.geld < c, 1)}${btn('breder-rechts', 'Rechts ' + geld(c) + ' →', st.geld < c, 1)}</div>`);
-      else h += `<div class="winkel">${soorten.map(([s, o]) => { const vast = o.slot && !st.open[s]; return `<div class="${vast ? 'vast' : ''}">${plaat(s, 'groot')}<b>${o.naam}</b><span class="info"><span class="stip"><span>${o.node ? 'Node' : 'Top'}</span><em>${geld(o.node || o.vol)}</em></span><span class="stip"><span>${o.perNode ? 'Stek, per node' : 'Stek'}</span><em>${geld(o.stekw)}</em></span>${stip(o.mak, 'Gemak')}${stip(o.snel, 'Groei')}</span>${vast ? btn('slot-' + s, 'Ontgrendel ' + geld(o.slot), st.geld < o.slot, 1) : btn('buy-' + s, geld(o.koop), st.geld < o.koop, 1)}</div>`; }).join('')}</div>` + (vk.length ? `<h3>Stekken verkopen</h3><div class="lijst">${vk.map(([s, o]) => `<button id="sellstek-${s}">${o.naam} (${losse(s).length})<b>${geld(stekWaarde(losse(s, false)[0] || losse(s)[0]))}</b></button>`).join('')}</div>` : '') + ((st.markt || []).length ? `<h3>Te koop</h3><div class="lijst">${st.markt.map((k, i) => `<button id="terugstek-${i}" ${k.k ? '' : 'disabled'}>${k.naam}<b>${k.k ? 'Terughalen' : 'Wacht op koper'}, ${geld(k.m)}</b></button>`).join('')}</div>` : ''); }
+      else h += `<div class="winkel">${soorten.map(([s, o]) => { const vast = o.slot && !st.open[s]; return `<div class="${vast ? 'vast' : ''}">${plaat(s, 'groot')}<b>${o.naam}</b><span class="info"><span class="stip"><span>Volgroeid</span><em>${geld(volPrijs(s))}</em></span>${stip(o.mak, 'Stekgemak')}${stip(o.snel, 'Snelheid')}</span>${vast ? btn('slot-' + s, 'Ontgrendel ' + geld(o.slot), st.geld < o.slot, 1) : btn('buy-' + s, geld(o.koop), st.geld < o.koop, 1)}</div>`; }).join('')}</div>` + (vk.length ? `<h3>Stekken verkopen</h3><div class="kies stekken">${vk.flatMap(([s, o]) => losse(s).map(k => `<button id="sellstek-${k.id}">${stekFoto(k)}<span>${o.naam}</span><em>${geld(stekWaarde(k))}</em></button>`)).join('')}</div>` : '') + ((st.markt || []).length ? `<h3>Te koop</h3><div class="lijst">${st.markt.map((k, i) => `<button id="terugstek-${i}" ${k.k ? '' : 'disabled'}>${k.naam}<b>${k.k ? 'Terughalen' : 'Wacht op koper'}, ${geld(k.m)}</b></button>`).join('')}</div>` : ''); }
     else if (kaart === 'tijd') {
       h = sluit + (st.run > 0 ? `<span id="klok"></span><div class="acts">${btn('halt', 'Stop, rest terug')}</div>`
         : st.saldo > 0 ? `<h2 id="koptekst"></h2><div class="row"><input type="range" id="tok" min="1" max="${maxTok()}" value="${kies = Math.min(kies, maxTok())}" aria-label="Aantal tokens">${btn('start', '', 0, 1)}</div>`
@@ -443,8 +460,8 @@ function panel(force) {
     const bs = e.querySelector('.balk'), sx = bs ? bs.scrollLeft : 0; e.hidden = !h; e.innerHTML = h; if (sx && e.querySelector('.balk')) e.querySelector('.balk').scrollLeft = sx; if (nieuwe && !rustig.matches && h) { e.classList.remove('op'); void e.offsetWidth; e.classList.add('op'); } if (f && $(f) && e.contains($(f))) $(f).focus({ preventScroll: true }); }
   if (p && kaart === 'leeftijd') limieten(p);
   if ($('koper')) zet('koper', `Te koop voor ${geld(p.m)}, nog ongeveer ${Math.max(1, Math.ceil((p.v - now()) / 60000))} min`);
-  if (p && !p.v && !moving && !kijk && !snij && kaart !== 'verkoop' && kaart !== 'leeftijd') { const lw = p.k.filter(k => !vast(k)); if (lw.length) zet('wortelt', `Nog ${duur(Math.max(60, Math.ceil((1 - Math.min(...lw.map(k => k.w))) * WORTEL * AARDE_TRAAG / 60) * 60))} wortelen in de aarde`); zet('oudt', 'Leeftijd'); p.k.forEach((x, i) => $('g' + i).style.width = Math.min(1, x.g / grensK(p, x)) * 100 + '%'); const o = SOORTEN[p.s]; zet('knipt', `Stekken (${knipbaar(p)})`); $('knip').disabled = !knipbaar(p); zet('erbijt', `Stek erbij ${p.k.length}/${o.max}`); zet('sellt', o.node ? 'Verkoop ' + geld(waarde(p)) : 'Verkoop'); $('sell').setAttribute('aria-label', 'Verkoop ' + geld(waarde(p))); }
-  if (sel != null && !moving && st.pots[sel].glas) { const g = st.pots[sel].glas, o = SOORTEN[g.s], w = Math.min(...g.k.map(k => k.w)), n = g.k.filter(k => k.w >= 1).length; g.k.forEach((k, i) => { if ($('g' + i)) $('g' + i).style.width = k.w * 100 + '%'; }); if ($('nog')) zet('nog', w >= 1 ? 'De wortels zijn klaar' : `Nog ${duur(Math.max(60, Math.ceil((1 - w) * WORTEL / 60) * 60))} wortelen`); zet('water3t', `${st.pots[sel].t === 'bak' ? 'Knol' : 'Stek'} erbij ${g.k.length}/${st.pots[sel].t === 'bak' ? o.bak : o.glas}`); zet('inpott', 'In de pot'); if ($('eruitt')) zet('eruitt', 'Eruit halen'); $('inpot').disabled = !n || !st.pots.some(q => !q.t && isLeeg(q)); }
+  if (p && !p.v && !moving && !kijk && !snij && $('knip')) { const lw = p.k.filter(k => !vast(k)); if (lw.length) zet('wortelt', `Nog ${duur(Math.max(60, Math.ceil((1 - Math.min(...lw.map(k => k.w))) * WORTEL * AARDE_TRAAG / 60) * 60))} wortelen in de aarde`); zet('oudt', 'Leeftijd'); p.k.forEach((x, i) => $('g' + i).style.width = Math.min(1, x.g / grensK(p, x)) * 100 + '%'); const o = SOORTEN[p.s]; zet('knipt', `Stekken (${knipbaar(p)})`); $('knip').disabled = !knipbaar(p); zet('erbijt', `Stek erbij ${p.k.length}/${o.max}`); zet('sellt', o.node ? 'Verkoop ' + geld(waarde(p)) : 'Verkoop'); $('sell').setAttribute('aria-label', 'Verkoop ' + geld(waarde(p))); }
+  if (sel != null && !moving && st.pots[sel].glas && $('inpot')) { const g = st.pots[sel].glas, o = SOORTEN[g.s], w = Math.min(...g.k.map(k => k.w)), n = g.k.filter(k => k.w >= 1).length; g.k.forEach((k, i) => { if ($('g' + i)) $('g' + i).style.width = k.w * 100 + '%'; }); if ($('nog')) zet('nog', w >= 1 ? 'De wortels zijn klaar' : `Nog ${duur(Math.max(60, Math.ceil((1 - w) * WORTEL / 60) * 60))} wortelen`); zet('water3t', `${st.pots[sel].t === 'bak' ? 'Knol' : 'Stek'} erbij ${g.k.length}/${st.pots[sel].t === 'bak' ? o.bak : o.glas}`); zet('inpott', 'In de pot'); if ($('eruitt')) zet('eruitt', 'Eruit halen'); $('inpot').disabled = !n || !st.pots.some(q => !q.t && isLeeg(q)); }
   if ($('klok')) zet('klok', klok(st.run));
   if ($('koptekst')) { zet('koptekst', `${tokens()} token${tokens() === 1 ? '' : 's'}`); zet('start', `Groei ${duur(tijdVan(kies))}`); const t = $('tok'); t.style.setProperty('--v', (t.max > 1 ? (kies - 1) / (t.max - 1) * 94 + 3 : 97) + '%'); }
 }
@@ -459,6 +476,8 @@ function acted() {
 
 /* ===== Knoppen ===== */
 const nieuw = g => ({ id: st.n++, g, b: 0 });
+/* uit de shop komt een stekje zonder wortels; bij een alocasia is dat een knolletje */
+const koopStek = s => { const o = SOORTEN[s]; for (const g of o.start) st.los.push({ id: st.n++, s, g: o.knol ? STEK_START : g, w: 0, ...(o.knol ? { kn: 1 } : {}) }); };
 const DO = {
   start() { if (!st.pots.some(groeit)) return toast('Zet eerst een plant neer'); const s = tijdVan(kies); st.saldo = Math.max(0, st.saldo - s); st.run = s; },
   halt() { st.saldo += st.run; st.run = 0; },
@@ -467,17 +486,19 @@ const DO = {
   snijuit() { snij = null; },
   /* knip het rode stuk eraf: dat wordt een stek, de rest van de plant groeit vanaf daar verder */
   snijd() { const p = st.pots[sel].p, u = snij && snij.keus, o = SOORTEN[p.s].knip, t = u && p.k.find(k => k.id === u.id); if (!t) return; let k;
-    if (o.baby) { p.k.splice(p.k.indexOf(t), 1); k = { id: t.id, s: p.s, g: Math.min(t.g, SOORTEN[p.s].glasTot), w: o.wortels ? 1 : 0 }; } else { const id = st.n++, r = P.knip(p.s, t, u.m, id), e = P.eigen(p.s, t); Object.assign(t, r.rest); k = { id, s: p.s, w: 0, ...e, ...JSON.parse(JSON.stringify(r.stek)) }; }
+    const plaats = p.k.indexOf(t); if (o.baby) { p.k.splice(p.k.indexOf(t), 1); k = { id: t.id, s: p.s, g: t.g, kl: t.g, nk: plaats, w: o.wortels ? 1 : 0 }; } else { const id = st.n++, r = P.knip(p.s, t, u.m, p.k.length), e = P.eigen(p.s, t); Object.assign(t, r.rest); k = { id, s: p.s, w: 0, ...e, ...JSON.parse(JSON.stringify(r.stek)) }; }
     st.los.push(k); pop(sel, '+1 stek'); snij.keus = null; if (!knipbaar(p) || (o.baby && !uitlopers(p))) snij = null; if (o.wortels) toast('Dit stuk heeft al wortels en mag meteen in een pot'); else if (st.los.length === 1) toast('Je stek ligt in je inventory. Houd een pot ingedrukt om die te openen.'); },
-  erbij() { const p = st.pots[sel].p, k = losse(p.s, true)[0]; if (!k || p.k.length >= SOORTEN[p.s].max) return; pak(k.id); p.k.push(inAarde(k)); },
+  /* heb je er meer, dan kies je zelf welke */
+  erbij(id) { const p = st.pots[sel].p, l = losse(p.s, true), k = id ? l.find(k => k.id === +id) : l[0]; if (!id && l.length > 1) { kaart = 'erbij'; return; } kaart = null; if (!k || p.k.length >= SOORTEN[p.s].max) return; pak(k.id); p.k.push(inAarde(k)); },
   inglas(id) { const k = pak(id); if (k) st.pots[sel].glas = { s: k.s, k: [inWater(k)] }; },
-  water3() { const bk = st.pots[sel].t === 'bak', g = st.pots[sel].glas, k = losse(g.s, false).find(k => !!k.kn === bk); if (!k || g.k.length >= SOORTEN[g.s][bk ? 'bak' : 'glas']) return; pak(k.id); g.k.push(inWater(k)); },
+  water3(id) { const bk = st.pots[sel].t === 'bak', g = st.pots[sel].glas, l = losse(g.s, false).filter(k => !!k.kn === bk), k = id ? l.find(k => k.id === +id) : l[0]; if (!id && l.length > 1 && !bk) { kaart = 'water3'; return; } kaart = null; if (!k || g.k.length >= SOORTEN[g.s][bk ? 'bak' : 'glas']) return; pak(k.id); g.k.push(inWater(k)); },
   /* bewortelde stekken gaan naar de dichtstbijzijnde lege pot; het glas blijft staan */
-  inpot() { const q = st.pots[sel], g = q.glas, klaar = g.k.filter(k => k.w >= 1), af = p => Math.abs(p.x - q.x) + (p.r === q.r ? 0 : 60), pot = st.pots.filter(p => !p.t && isLeeg(p)).sort((a, b) => af(a) - af(b))[0]; if (!klaar.length || !pot) return;
+  inpot() { const q = st.pots[sel], g = q.glas, klaar = g.k.filter(k => !k.d && k.w >= 1), af = p => Math.abs(p.x - q.x) + (p.r === q.r ? 0 : 60), pot = st.pots.filter(p => !p.t && isLeeg(p)).sort((a, b) => af(a) - af(b))[0]; if (!klaar.length || !pot) return;
     pot.p = { s: g.s, k: klaar.map(inAarde) }; g.k = g.k.filter(k => k.w < 1); if (!g.k.length) q.glas = null; sel = st.pots.indexOf(pot); },
   /* gewortelde stekken naar de inventory, die meteen opengaat: tik op een pot met een plusje om te planten */
   naarinv() { const q = st.pots[sel], s = q.glas.s; for (const k of q.glas.k) if (k.w >= 1) st.los.push({ ...k, s }); q.glas.k = q.glas.k.filter(k => k.w < 1); if (!q.glas.k.length) q.glas = null; richtIn('stek.' + s); },
   eruit() { const q = st.pots[sel]; q.glas.k.forEach(k => st.los.push({ ...k, s: q.glas.s })); q.glas = null; },
+  ruim() { const q = st.pots[sel], x = q.p || q.glas; x.k = x.k.filter(k => !k.d); if (!x.k.length) { q.p = q.p ? null : q.p; q.glas = null; } },
   stop() { moving = false; sel = null; kaart = null; },
   sell() { const i = sel, q = st.pots[i], p = q.p; if (p.s === 'pilea') { kaart = 'verkoop'; return; } DO.alles(); },
   /* te koop zetten: de plant blijft staan tot er een koper is */
@@ -496,11 +517,11 @@ const DO = {
   oud() { kaart = 'leeftijd'; },
   plant(id) { const k = pak(id); if (k) st.pots[sel].p = { s: k.s, k: [inAarde(k)] }; },
   jong(s) { if (!st.jong[s]) return; st.jong[s]--; st.pots[sel].p = { s, k: SOORTEN[s].start.map(nieuw) }; },
-  slot(s) { const o = SOORTEN[s]; if (st.geld < o.slot || st.open[s]) return; st.geld -= o.slot; st.open[s] = 1; st.jong[s] = (st.jong[s] || 0) + 1; toast(`${o.naam} ontgrendeld! Je eerste plant ligt klaar.`); },
-  buy(s) { const o = SOORTEN[s]; if (st.geld < o.koop || (o.slot && !st.open[s])) return; st.geld -= o.koop; st.jong[s] = (st.jong[s] || 0) + 1; toast(`${o.naam} gekocht. Tik op een lege pot.`); },
+  slot(s) { const o = SOORTEN[s]; if (st.geld < o.slot || st.open[s]) return; st.geld -= o.slot; st.open[s] = 1; koopStek(s); if (o.knol && !st.inv.bak && !st.pots.some(q => q.t === 'bak')) st.inv.bak++; toast(`${o.naam} ontgrendeld! Je eerste ${o.knol ? 'knolletje' : 'stekje'} ligt in je inventory.`); },
+  buy(s) { const o = SOORTEN[s]; if (st.geld < o.koop || (o.slot && !st.open[s])) return; st.geld -= o.koop; koopStek(s); toast(`Zet je ${o.knol ? 'knolletje in een laag bakje' : o.start.length > 1 ? 'stekjes in een glas water' : 'stekje in een glas water'}`); },
   breder(z) { const c = uitbreidPrijs(st.l + st.r); if (st.geld < c || st.l + st.r >= MAX_UITBREIDING) return; st.geld -= c;
     const nieuwX = z === 'links' ? rand(-1) - KOL / 2 : rand(1) + KOL / 2; z === 'links' ? st.l++ : st.r++; for (const r of [0, 1]) st.pots.push({ ...nieuwePot(), r, x: nieuwX }); pan = z === 'links' ? -1e4 : 1e4; kaart = null; recht(); bouwRaam(); },
-  sellstek(s) { const k = losse(s, false)[0] || losse(s)[0]; if (!k) return; pak(k.id); naarMarkt(s, SOORTEN[s].naam + ' stek', stekWaarde(k), k); },
+  sellstek(id) { const k = pak(id), s = k && k.s; if (!k) return; naarMarkt(s, SOORTEN[s].naam + ' stek', stekWaarde(k), k); },
   terugstek(i) { const k = st.markt[+i]; if (!k || !k.k) return; st.markt.splice(+i, 1); st.los.push(k.k); }
 };
 const naarMarkt = (s, naam, m, k) => { (st.markt = st.markt || []).push({ s, naam, m, t: wacht('stek'), ...(k ? { k } : {}) }); };
