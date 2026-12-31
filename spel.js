@@ -144,7 +144,7 @@ const mislukt = (k, kans) => { geworpen = true; if (Math.random() >= kans) retur
 const treur = s => { toast(`Een stek van je ${SOORTEN[s].naam} is niet aangeslagen`); vuil = true; };
 /* wortelen gaat alleen door zolang de timer loopt, net als groeien */
 function wortel(d) { let nieuws = false; const meld = x => { nieuws = true; toast(x); };
-  for (const q of st.pots) if (q.glas) { const g = q.glas, bezig = g.k.filter(k => !k.d && k.w < 1); let af = 0; for (const k of bezig) { k.w = Math.min(1, k.w + d / WORTEL); if (k.w >= 1 && mislukt(k, misKans(g.s))) af++; } if (af) { treur(g.s); nieuws = true; } else if (bezig.length && g.k.every(k => k.d || k.w >= 1)) meld(`Je ${SOORTEN[g.s].naam} heeft wortels`); }
+  for (const q of st.pots) if (q.glas) { const g = q.glas, bezig = g.k.filter(k => !k.d && k.w < 1); let af = 0; for (const k of bezig) { k.w += d / WORTEL; if (k.w > 1 - 1e-6) k.w = 1; if (k.w >= 1 && mislukt(k, misKans(g.s))) af++; } if (af) { treur(g.s); nieuws = true; } else if (bezig.length && g.k.every(k => k.d || k.w >= 1)) meld(`Je ${SOORTEN[g.s].naam} heeft wortels`); }
     else if (q.p) for (const k of q.p.k) { if (k.d) continue;
       if (k.w !== undefined) { k.w += d / WORTEL / AARDE_TRAAG; if (k.w >= 1 - 1e-6) { delete k.w; mislukt(k, misKans(q.p.s) * 2) ? (treur(q.p.s), nieuws = true) : meld(`Je ${SOORTEN[q.p.s].naam} heeft wortels`); } }
       else if (k.q !== undefined) { k.q += d / AANSLAAN; if (k.q >= 1 - 1e-6) { delete k.q; if (mislukt(k, misKans(q.p.s))) { treur(q.p.s); nieuws = true; } } } }
