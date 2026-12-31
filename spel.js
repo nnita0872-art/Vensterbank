@@ -27,7 +27,7 @@ const HANGT = { pothos: 1, hoya: 1, calli: 1 }; // deze soorten hangen met ranke
 const HOOG = { pothos: [18, 20, 21, 21, 22, 22, 22, 22, 22], pilea: [14, 16, 19, 22, 24, 30, 31, 33, 36], monstera: [19, 22, 26, 30, 35, 41, 46, 50, 55], calathea: [19, 19, 22, 26, 26, 27, 31, 31, 31], zamio: [18, 21, 25, 29, 33, 36, 41, 44, 45], alocasia: [19, 21, 24, 27, 31, 33, 35, 37, 38], retic: [19, 22, 25, 29, 34, 36, 37, 40, 40], coleus: [15, 17, 20, 23, 27, 30, 40, 44, 48], hoya: [16, 16, 17, 18, 18, 18, 18, 18, 18], calli: [18, 18, 19, 20, 21, 21, 21, 21, 21] };
 const hoogBij = (s, g) => { const h = HOOG[s], i = Math.min(7, Math.floor(g * 5)), f = Math.min(1, g * 5 - i); return h[i] + (h[i + 1] - h[i]) * f; };
 /* verkopen: een koper komt pas na een tijdje (gewone klok, in minuten: minstens, hooguit) */
-const KOPER = { plant: [5, 20], stek: [2, 8] };
+const KOPER = { plant: [3, 12], stek: [1, 5] };
 /* bij het info-teken: hoe je hem stekt, waar de stek in kan en hoe hij bloeit */
 const UITLEG = {
   pothos: ['Knip vlak onder een node', 'Water', 'Niet, ook in het echt binnen niet'],
@@ -52,9 +52,9 @@ const WATER = 2 * 3600;       // zoveel groeitijd doe je met één keer water ge
 const AARDE_TRAAG = 1.5;     // direct in de aarde wortelen duurt anderhalf keer zo lang
 const MISLUKT = [0, .08, .05, .03]; // kans dat een stek niet aanslaat, bij stekgemak 1, 2 en 3: één keer in het water en één keer in de aarde
 const misKans = s => MISLUKT[SOORTEN[s].mak];
-const AANSLAAN = 1800;       // zoveel seconden (gewone klok) na het planten weet je of hij het in de aarde redt
+const AANSLAAN = 1800;       // zoveel seconden growth na het planten weet je of hij het in de aarde redt
 const KNOL_MAAK = .13, KNOL_RIJP = .3; // hoeveel groei er nodig is voor een nieuw knolletje, en tot het rijp is
-const WORTEL = 3600;         // een stek moet zoveel seconden (gewone klok) in het glas staan
+const WORTEL = 3600;         // een stek moet zoveel seconden growth hebben om wortels te maken
 const GLAS_TRAAG = 5;        // en groeit daar zoveel keer langzamer
 const BEGIN_KOLOMMEN = 4;     // 4 kolommen van 2 potten = 8 potten
 const MAX_UITBREIDING = 8;    // elke uitbreiding = 1 kolom = 2 potten erbij
@@ -137,28 +137,30 @@ const vast = k => !k.d && (k.w === undefined || k.w >= 1); // heeft hij al worte
 /* maakt deze plant nog een uitloper? Een calathea kun je maar een paar keer verdelen */
 const maaktUit = (p, k) => { const o = SOORTEN[p.s]; return o.uit && vast(k) && p.k.length < o.max && (!o.delen || (!k.u && (k.v || 0) < o.delen)); };
 const maaktKnol = (p, k) => { const o = SOORTEN[p.s]; return o.knol && vast(k) && k.g > .4 && ((k.c || []).length < o.knol || k.c.some(c => c.r < 1)); };
-const groeit = p => p && !(p.p && p.p.v) && (p.glas ? p.glas.k.some(k => !k.kn && !k.d && k.g < SOORTEN[p.glas.s].glasTot) : p.p && p.p.k.some(k => vast(k) && (k.g < grensK(p.p, k) || maaktUit(p.p, k) || maaktKnol(p.p, k))));
+const groeit = p => p && !(p.p && p.p.v) && (p.glas ? p.glas.k.some(k => !k.d && (k.w < 1 || !k.kn && k.g < SOORTEN[p.glas.s].glasTot)) : p.p && p.p.k.some(k => !k.d && (k.w < 1 || k.q !== undefined) || vast(k) && (k.g < grensK(p.p, k) || maaktUit(p.p, k) || maaktKnol(p.p, k))));
 /* slaat een stek niet aan, dan wordt hij bruin en blijft hij staan tot je hem weghaalt */
 let geworpen = false; // de uitslag wordt meteen bewaard
 const mislukt = (k, kans) => { geworpen = true; if (Math.random() >= kans) return false; k.d = 1; k.w = .5; delete k.q; return true; };
 const treur = s => { toast(`Een stek van je ${SOORTEN[s].naam} is niet aangeslagen`); vuil = true; };
+/* wortelen gaat alleen door zolang de timer loopt, net als groeien */
+function wortel(d) { let nieuws = false; const meld = x => { nieuws = true; toast(x); };
+  for (const q of st.pots) if (q.glas) { const g = q.glas, bezig = g.k.filter(k => !k.d && k.w < 1); let af = 0; for (const k of bezig) { k.w = Math.min(1, k.w + d / WORTEL); if (k.w >= 1 && mislukt(k, misKans(g.s))) af++; } if (af) { treur(g.s); nieuws = true; } else if (bezig.length && g.k.every(k => k.d || k.w >= 1)) meld(`Je ${SOORTEN[g.s].naam} heeft wortels`); }
+    else if (q.p) for (const k of q.p.k) { if (k.d) continue;
+      if (k.w !== undefined) { k.w += d / WORTEL / AARDE_TRAAG; if (k.w >= 1 - 1e-6) { delete k.w; mislukt(k, misKans(q.p.s) * 2) ? (treur(q.p.s), nieuws = true) : meld(`Je ${SOORTEN[q.p.s].naam} heeft wortels`); } }
+      else if (k.q !== undefined) { k.q += d / AANSLAAN; if (k.q >= 1 - 1e-6) { delete k.q; if (mislukt(k, misKans(q.p.s))) { treur(q.p.s); nieuws = true; } } } }
+  return nieuws; }
 function advance() {
   const t = now(); let dt = Math.max(0, (t - st.t) / 1000); st.t = t;
-  for (const q of st.pots) if (q.glas) { const g = q.glas, bezig = g.k.filter(k => !k.d && k.w < 1); let af = 0; for (const k of bezig) { k.w = Math.min(1, k.w + dt / WORTEL); if (k.w >= 1 && mislukt(k, misKans(g.s))) af++; } if (af) treur(g.s); else if (bezig.length && g.k.every(k => k.d || k.w >= 1)) toast(`Je ${SOORTEN[g.s].naam} heeft wortels`); }
-    else if (q.p) for (const k of q.p.k) { if (k.d) continue;
-      if (k.w !== undefined) { k.w += dt / WORTEL / AARDE_TRAAG; if (k.w >= 1) { delete k.w; mislukt(k, misKans(q.p.s) * 2) ? treur(q.p.s) : toast(`Je ${SOORTEN[q.p.s].naam} heeft wortels`); } }
-      else if (k.q !== undefined) { k.q += dt / AANSLAAN; if (k.q >= 1) { delete k.q; if (mislukt(k, misKans(q.p.s))) treur(q.p.s); } } }
-  if (geworpen) { geworpen = false; st.a = t; save(); }
   for (const q of st.pots) if (q.p) { const g = topBij(q.p.s, ruimte(q.r)); g < P.OUD - .01 ? q.p.top = g : delete q.p.top; }
   const rijp = () => { for (const q of st.pots) if (q.p && P.HOY[q.p.s]) for (const k of q.p.k) if (vast(k)) P.hoyRijp(q.p.s, k, grensK(q.p, k)); }; rijp();
   kopers(); if (!st.run) return;
-  while (dt > 0 && st.run > 0) {
+  let nieuws = false; while (dt > 0 && st.run > 0) {
     if (!st.pots.some(groeit)) { st.saldo += st.run; st.run = 0; toast('Alles is volgroeid. De tijd die over was heb je terug.'); break; }
     const d = Math.min(dt, st.run, STAP), nat = st.nat > 0 ? 1 : .5; dt -= d; st.run = Math.max(0, st.run - d); st.nat = Math.max(0, st.nat - d / WATER);
     for (const q of st.pots) if (q.glas) { const o = SOORTEN[q.glas.s]; for (const k of q.glas.k) if (!k.kn && !k.d && k.g < o.glasTot) k.g = Math.min(o.glasTot, k.g + nat * d / o.groei / GLAS_TRAAG); }
     for (const q of st.pots) if (q && q.p && !q.p.v) { const o = SOORTEN[q.p.s], f = nat * d / o.groei;
       for (const k of [...q.p.k]) { if (!vast(k)) continue; if (maaktKnol(q.p, k)) { k.c = k.c || []; for (const c of k.c) c.r = Math.min(1, c.r + f / KNOL_RIJP); if (k.c.length < o.knol) { k.m = (k.m || 0) + f * soms(k.id) / KNOL_MAAK; if (k.m >= 1) { k.m = 0; k.c.push({ id: st.n++, r: 0 }); } } } if (k.g < grensK(q.p, k)) k.g = Math.min(grensK(q.p, k), k.g + (k.g < 1 ? f : f / 2)); if (k.g > (o.uitVanaf || .5) && maaktUit(q.p, k)) { k.b = (k.b || 0) + f * soms(k.id) * (o.uitVaak || 1); if (k.b >= 1) { k.b = 0; k.v = (k.v || 0) + 1; q.p.k.push({ id: st.n++, g: .005, b: 0, u: 1 }); } } } }
-    rijp(); if (st.run <= 0) { st.run = 0; toast('Je growth is om'); st.a = t; save(); }
+    nieuws = wortel(d) || nieuws; rijp(); if (st.run <= 0) { st.run = 0; if (!nieuws) toast('Je growth is om'); st.a = t; save(); } else if (geworpen) { st.a = t; save(); } geworpen = false;
   }
 }
 /* de ene pilea maakt vaker uitlopers dan de andere */
