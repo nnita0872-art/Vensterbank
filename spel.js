@@ -9,7 +9,7 @@
    grond = de stek kan ook direct in de aarde wortelen, delen = hoe vaak je één plant kunt verdelen, knol = maakt losse knolletjes (hooguit zoveel tegelijk). */
 const SOORTEN = {
   pothos: { naam: 'Epipremnum aureum', koop: 250, node: 20, stekw: 40, mak: 3, snel: 3, onder: 'Fijne wortels', groei: 480, max: 5, glas: 3, glasTot: .3, start: [.3, .22, .14], knip: { vanaf: .45, kost: .3 } },
-  pilea: { naam: 'Pilea', slot: 1500, uit: true, koop: 150, vol: 150, topVanaf: .4, stekw: 40, mak: 3, snel: 2, grond: true, onder: 'Dunne wortels en uitlopers onder de grond', groei: 1200, max: 5, glas: 2, glasTot: .4, start: [.3], knip: { baby: true } },
+  pilea: { naam: 'Pilea', slot: 1500, uit: true, uitVanaf: .35, uitVaak: 1.2, koop: 150, vol: 150, topVanaf: .4, stekw: 40, mak: 3, snel: 2, grond: true, onder: 'Dunne wortels en uitlopers onder de grond', groei: 1200, max: 5, glas: 2, glasTot: .4, start: [.3], knip: { baby: true } },
   monstera: { naam: 'Monstera', slot: 4200, koop: 250, node: 60, stekw: 80, mak: 2, snel: 2, onder: 'Dikke, sterke wortels', groei: 2400, max: 3, glas: 1, glasTot: .4, start: [.2], knip: { vanaf: .55, kost: .2 } },
   /* calathea kun je niet stekken, alleen delen: het stuk dat je eraf haalt heeft al wortels en mag meteen in een pot */
   calathea: { naam: 'Calathea zebrina', slot: 6400, uit: true, koop: 400, node: 80, stekw: 250, mak: 1, snel: 2, delen: 2, onder: 'Een wortelstok, met knolletjes die water bewaren', groei: 3000, max: 4, glas: 1, glasTot: .3, start: [.3], knip: { baby: true, wortels: true } },
@@ -102,7 +102,7 @@ function advance() {
     const d = Math.min(dt, st.run, STAP), nat = st.nat > 0 ? 1 : .5; dt -= d; st.run = Math.max(0, st.run - d); st.nat = Math.max(0, st.nat - d / WATER);
     for (const q of st.pots) if (q.glas) { const o = SOORTEN[q.glas.s]; for (const k of q.glas.k) if (!k.kn && k.g < o.glasTot) k.g = Math.min(o.glasTot, k.g + nat * d / o.groei / GLAS_TRAAG); }
     for (const q of st.pots) if (q && q.p) { const o = SOORTEN[q.p.s], f = nat * d / o.groei;
-      for (const k of [...q.p.k]) { if (!vast(k)) continue; if (maaktKnol(q.p, k)) { k.c = k.c || []; for (const c of k.c) c.r = Math.min(1, c.r + f / KNOL_RIJP); if (k.c.length < o.knol) { k.m = (k.m || 0) + f * soms(k.id) / KNOL_MAAK; if (k.m >= 1) { k.m = 0; k.c.push({ id: st.n++, r: 0 }); } } } if (k.g < grens(q.p)) k.g = Math.min(grens(q.p), k.g + (k.g < 1 ? f : f / 2)); if (k.g > .5 && maaktUit(q.p, k)) { k.b = (k.b || 0) + f * soms(k.id); if (k.b >= 1) { k.b = 0; k.v = (k.v || 0) + 1; q.p.k.push({ id: st.n++, g: .005, b: 0, u: 1 }); } } } }
+      for (const k of [...q.p.k]) { if (!vast(k)) continue; if (maaktKnol(q.p, k)) { k.c = k.c || []; for (const c of k.c) c.r = Math.min(1, c.r + f / KNOL_RIJP); if (k.c.length < o.knol) { k.m = (k.m || 0) + f * soms(k.id) / KNOL_MAAK; if (k.m >= 1) { k.m = 0; k.c.push({ id: st.n++, r: 0 }); } } } if (k.g < grens(q.p)) k.g = Math.min(grens(q.p), k.g + (k.g < 1 ? f : f / 2)); if (k.g > (o.uitVanaf || .5) && maaktUit(q.p, k)) { k.b = (k.b || 0) + f * soms(k.id) * (o.uitVaak || 1); if (k.b >= 1) { k.b = 0; k.v = (k.v || 0) + 1; q.p.k.push({ id: st.n++, g: .005, b: 0, u: 1 }); } } } }
     if (st.run <= 0) { st.run = 0; toast('De groeitijd is om'); st.a = t; save(); }
   }
 }
@@ -192,12 +192,15 @@ const scherm = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam);
 
 /* potten: alleen opnieuw opbouwen als er iets zichtbaars verandert, hooguit één per beeldje */
 const omg = i => { const x = plek(i).x; return { rij: st.pots[i].r, l: Math.round(x - rand(-1)), r: Math.round(rand(1) - x) }; };
-const sleutel = (q, i) => (q && q.p && q.p.s === 'pothos' ? Object.values(omg(i)).join() : st.pots[i].r) + ':' + (q ? (q.t || '') + q.c + (q.p ? q.p.s + q.p.k.map(k => [k.id, k.g.toFixed(5), k.u || 0, kijk && st.pots[sel] === q ? 'R' + (k.w || '') + (k.c || []).map(c => c.id + c.r.toFixed(3)) : '']).join() : q.glas ? 'glas' + q.glas.s + q.glas.k.map(k => [k.id, k.g.toFixed(4), k.w.toFixed(3)]).join() : '') : '');
+/* potten en glazen in de buurt: daar blijven bladeren ook van af */
+const buren = i => { const l = plek(i), o = []; st.pots.forEach((q, j) => { const m = plek(j); if (j !== i && Math.abs(m.x - l.x) < 46) o.push({ x: m.x - l.x, y: m.y - l.y, glas: !!q.t, vlak: groepen[j] ? groepen[j].vlak : null }); }); return o; };
+const buurt = i => sleep && sleep.pot ? (groepen[i] || {}).buurt || '' : buren(i).map(b => [b.x, b.y, +b.glas]).join(';');
+const sleutel = (q, i) => (q && q.p && q.p.s === 'pothos' ? Object.values(omg(i)).join() : st.pots[i].r) + ':' + (q && q.p ? buurt(i) : '') + ':' + (q ? (q.t || '') + q.c + (q.p ? q.p.s + q.p.k.map(k => [k.id, k.g.toFixed(5), k.u || 0, kijk && st.pots[sel] === q ? 'R' + (k.w || '') + (k.c || []).map(c => c.id + c.r.toFixed(3)) : '']).join() : q.glas ? 'glas' + q.glas.s + q.glas.k.map(k => [k.id, k.g.toFixed(4), k.w.toFixed(3)]).join() : '') : '');
 function bouwPotten(alles) {
   for (let i = 0; i < st.pots.length; i++) {
-    const q = st.pots[i], k = sleutel(q, i), g = groepen[i]; if (g ? g.k === k : !k) continue;
+    const q = st.pots[i], bu = buurt(i), k = sleutel(q, i), g = groepen[i]; if (g ? g.k === k : !k) continue;
     if (g) { P.weg(g.o); scene.remove(g.o); groepen[i] = null; }
-    if (q) { const o = new THREE.Group(), oud = g;  const rad = kijk && sel === i && q.p; let kn = []; if (q.t === 'bak') o.add(P.bak(q.glas ? q.glas.k : [], windVan(q))); else if (q.t) o.add(q.glas ? P.glas(q.glas.s, q.glas.k, windVan(q)) : P.glas('pothos', [])); else if (rad) { const on = P.onder(q.p.s, q.p.k); kn = on.userData.knollen; o.add(P.kijkpot(q.c), on); } else o.add(P.pot(q.c)); if (q.p) o.add(P.plant(q.p.s, q.p.k, { ...omg(i), kijk: rad, wind: windVan(q) })); const l = plek(i); oud ? o.position.copy(oud.o.position) : o.position.set(l.x, l.y, 0); scene.add(o); groepen[i] = { o, k, kn, doel: oud ? oud.doel || new THREE.Vector3(l.x, l.y, 0) : null }; }
+    if (q) { const o = new THREE.Group(), oud = g;  const rad = kijk && sel === i && q.p; let kn = []; if (q.t === 'bak') o.add(P.bak(q.glas ? q.glas.k : [], windVan(q))); else if (q.t) o.add(q.glas ? P.glas(q.glas.s, q.glas.k, windVan(q)) : P.glas('pothos', [])); else if (rad) { const on = P.onder(q.p.s, q.p.k); kn = on.userData.knollen; o.add(P.kijkpot(q.c), on); } else o.add(P.pot(q.c)); let vlak = null, glijdt = 0; if (q.p) { const pl = P.plant(q.p.s, q.p.k, { ...omg(i), buren: buren(i), kijk: rad, wind: windVan(q) }); vlak = pl.userData.vlak; if (!pl.userData.klaar) glijdt = ((g && g.glijdt) || 0) + 1; o.add(pl); } const l = plek(i); oud ? o.position.copy(oud.o.position) : o.position.set(l.x, l.y, 0); scene.add(o); groepen[i] = { o, k: glijdt && glijdt < 60 ? k + '~' : k, kn, vlak, glijdt, buurt: bu, doel: oud ? oud.doel || new THREE.Vector3(l.x, l.y, 0) : null }; }
     schaduw(); if (!alles) return true;
   } return false;
 }
