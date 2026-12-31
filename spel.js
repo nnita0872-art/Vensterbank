@@ -8,18 +8,18 @@
    mak = hoe makkelijk te stekken (1 moeilijk, 3 makkelijk), snel = groeisnelheid (1 langzaam, 3 snel); dit staat in de shop.
    grond = de stek kan ook direct in de aarde wortelen, perNode = stekw geldt per node van de stek, delen = hoe vaak je één plant kunt verdelen, knol = maakt losse knolletjes (hooguit zoveel tegelijk). */
 const SOORTEN = {
-  pothos: { naam: 'Epipremnum aureum', koop: 250, node: 20, stekw: 10, perNode: true, mak: 3, snel: 3, onder: 'Fijne wortels', groei: 2400, max: 5, glas: 3, glasTot: .3, start: [.3, .22, .14], knip: { vanaf: .45, kost: .3 } },
-  pilea: { naam: 'Pilea', slot: 1500, uit: true, uitVanaf: .35, uitVaak: 1.2, koop: 150, vol: 150, topVanaf: .4, stekw: 40, mak: 3, snel: 2, grond: true, onder: 'Dunne wortels en uitlopers onder de grond', groei: 6000, max: 5, glas: 2, glasTot: .4, start: [.3], knip: { baby: true } },
+  pothos: { naam: 'Epipremnum aureum', koop: 250, node: 10, stekw: 10, perNode: true, mak: 3, snel: 2, onder: 'Fijne wortels', groei: 5900, max: 5, glas: 3, glasTot: .3, start: [.3, .22, .14], knip: { vanaf: .45, kost: .3 } },
+  pilea: { naam: 'Pilea', slot: 1150, uit: true, uitVanaf: .35, uitVaak: 1.2, koop: 100, vol: 115, topVanaf: .4, stekw: 40, mak: 3, snel: 2, grond: true, onder: 'Dunne wortels en uitlopers onder de grond', groei: 6000, max: 5, glas: 2, glasTot: .4, start: [.3], knip: { baby: true } },
   monstera: { naam: 'Monstera', slot: 4200, koop: 250, node: 60, stekw: 60, perNode: true, mak: 2, snel: 2, onder: 'Dikke, sterke wortels', groei: 12000, max: 3, glas: 1, glasTot: .4, start: [.2], knip: { vanaf: .55, kost: .2 } },
   /* calathea kun je niet stekken, alleen delen: het stuk dat je eraf haalt heeft al wortels en mag meteen in een pot */
   calathea: { naam: 'Calathea zebrina', slot: 6400, uit: true, koop: 400, node: 80, stekw: 250, mak: 1, snel: 2, delen: 2, onder: 'Een wortelstok, met knolletjes die water bewaren', groei: 15000, max: 4, glas: 1, glasTot: .3, start: [.3], knip: { baby: true, wortels: true } },
   /* zamioculcas: een stukje tak maakt in het water eerst een knolletje; daaruit komen later de nieuwe takken */
-  zamio: { naam: 'Zamioculcas', slot: 8400, koop: 500, node: 85, stekw: 100, mak: 2, snel: 1, grond: true, onder: 'Een dikke knol vol water', groei: 21000, max: 1, glas: 3, glasTot: .1, start: [.3], knip: { vanaf: .4, kost: .11 } },
+  zamio: { naam: 'Zamioculcas', slot: 32500, koop: 1000, node: 325, stekw: 100, mak: 2, snel: 1, grond: true, onder: 'Een dikke knol vol water', groei: 21000, max: 1, glas: 3, glasTot: .1, start: [.3], knip: { vanaf: .4, kost: .11 } },
   /* alocasia: knolletjes in de grond lopen uit; haal ze eruit en laat ze wortelen in het water */
   alocasia: { naam: 'Alocasia Polly', slot: 12000, koop: 600, node: 200, stekw: 100, mak: 2, snel: 1, knol: 5, bak: 3, onder: 'De hoofdknol met losse knolletjes', groei: 18000, max: 3, glas: 2, glasTot: .2, start: [.28], knip: { baby: true } },
   coleus: { naam: 'Coleus Wizard Rose', slot: 1500, koop: 150, node: 15, stekw: 10, perNode: true, mak: 3, snel: 3, grond: true, onder: 'Een dichte kluwen fijne wortels', groei: 3000, max: 2, glas: 2, glasTot: .2, start: [.3], knip: { vanaf: .4, kost: .2 } },
-  hoya: { naam: 'Hoya Flamingo Dream', slot: 8000, koop: 450, node: 50, stekw: 30, perNode: true, mak: 2, snel: 2, onder: 'Een klein bosje wortels', groei: 13500, max: 3, glas: 2, glasTot: .2, start: [.3], knip: { vanaf: .5, kost: .18 } },
-  retic: { naam: 'Alocasia Reticulata', slot: 15000, koop: 750, node: 250, stekw: 125, mak: 2, snel: 1, knol: 4, bak: 3, onder: 'De hoofdknol met losse knolletjes', groei: 18000, max: 2, glas: 2, glasTot: .2, start: [.28], knip: { baby: true } }
+  hoya: { naam: 'Hoya Flamingo Dream', slot: 6100, koop: 450, node: 38, stekw: 30, perNode: true, mak: 2, snel: 2, onder: 'Een klein bosje wortels', groei: 13500, max: 3, glas: 2, glasTot: .2, start: [.3], knip: { vanaf: .5, kost: .18 } },
+  retic: { naam: 'Alocasia Reticulata', slot: 18300, koop: 750, node: 305, stekw: 125, mak: 2, snel: 1, knol: 4, bak: 3, onder: 'De hoofdknol met losse knolletjes', groei: 18000, max: 2, glas: 2, glasTot: .2, start: [.28], knip: { baby: true } }
 };
 /* hoe hoog een plant met pot wordt bij groei 0, .2, .4 ... 1,6 (cm). Onder een lage plank stopt hij op tijd met groeien */
 const HOOG = { pothos: [18, 20, 21, 21, 22, 22, 22, 22, 22], pilea: [14, 16, 19, 22, 24, 30, 31, 33, 36], monstera: [19, 22, 26, 30, 35, 41, 46, 50, 55], calathea: [19, 19, 22, 26, 26, 27, 31, 31, 31], zamio: [18, 21, 25, 29, 33, 36, 41, 44, 45], alocasia: [19, 21, 24, 27, 31, 33, 35, 37, 38], retic: [19, 22, 25, 29, 34, 36, 37, 40, 40], coleus: [15, 17, 20, 23, 27, 30, 40, 44, 48], hoya: [16, 16, 17, 18, 18, 18, 18, 18, 18] };
