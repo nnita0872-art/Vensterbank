@@ -1,0 +1,47 @@
+/* Koppeling met Spiritual Pressure: inloggen met hetzelfde e-mailadres en de afgeronde taken LEZEN.
+   Dit bestand schrijft nooit iets naar Spiritual Pressure. Zonder adres en sleutel staat de koppeling uit.
+   url en sleutel zijn de openbare gegevens die ook in de Spiritual Pressure-app zelf staan. */
+{
+const SPIRITUAL = { url: 'https://yxkqrqjpsyiupnugekxe.supabase.co', sleutel: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl4a3FycWpwc3lpdXBudWdla3hlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIwNjcxMzUsImV4cCI6MjEwNzY0MzEzNX0.xC9NTdhOFg7UdDvDEuThHmHByojCEVNicIzPzNxnDEQ' };
+
+if (SPIRITUAL.url && SPIRITUAL.sleutel) {
+  const BEWAAR = 'vensterbank-login', basis = SPIRITUAL.url.replace(/\/+$/, '');
+  let login = null; try { login = JSON.parse(localStorage.getItem(BEWAAR)); } catch (e) {}
+  const zet = l => { login = l; try { l ? localStorage.setItem(BEWAAR, JSON.stringify(l)) : localStorage.removeItem(BEWAAR); } catch (e) {} };
+  const vraag = async (pad, body) => { const r = await fetch(basis + pad, { method: body ? 'POST' : 'GET', cache: 'no-store', headers: { apikey: SPIRITUAL.sleutel, 'Content-Type': 'application/json', ...(login && !body ? { Authorization: 'Bearer ' + login.token } : {}) }, body: body && JSON.stringify(body) });
+    const d = await r.json().catch(() => null); if (!r.ok) throw Object.assign(new Error((d && (d.error_description || d.msg || d.message)) || 'fout'), { status: r.status }); return d; };
+  const neem = (d, mail) => zet({ token: d.access_token, ververs: d.refresh_token, tot: Date.now() + (d.expires_in || 3600) * 1000, id: d.user.id, mail: d.user.email || mail });
+  /* zelfde regel als in Spiritual Pressure: het wachtwoord wordt van het e-mailadres gemaakt */
+  const wachtwoord = async mail => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`spiritual-pressure:${mail.trim().toLowerCase()}:cloud-save`)))).map(b => b.toString(16).padStart(2, '0')).join('');
+  let gezien = null;
+  const lees = (o, k) => { try { return JSON.parse(o[k]); } catch (e) { return null; } };
+  const dag = t => { const d = new Date(t); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };
+  /* minuten van een sjabloontaak: die staan niet in totalTimeSpent */
+  const sjabloon = t => t.durationMinutes > 0 ? 0 : t.templateBatchId && !t.templateCustom && /\bDS\b/i.test(t.name) || t.templateCustom ? 60 : t.templateBatchId ? Number((/(\d+)\s*min/i.exec(t.name) || [])[1] || 2) : 0;
+
+  window.TAKEN = {
+    wie: () => login && login.mail,
+    async in(mail) { try { neem(await vraag('/auth/v1/token?grant_type=password', { email: mail, password: await wachtwoord(mail) }), mail); gezien = null; return ''; }
+      catch (e) { return e.status === 400 ? 'Met dit e-mailadres bestaat geen Spiritual Pressure-account.' : 'Geen verbinding. Probeer het zo nog eens.'; } },
+    uit() { zet(null); gezien = null; },
+    /* geeft de opgeslagen app-gegevens, of null als er niets nieuws is */
+    async haal() {
+      if (!login) return null;
+      if (login.tot < Date.now() + 60000) try { neem(await vraag('/auth/v1/token?grant_type=refresh_token', { refresh_token: login.ververs }), login.mail); } catch (e) { if (e.status === 400 || e.status === 401) zet(null); return null; }
+      const wie = '&user_id=eq.' + encodeURIComponent(login.id), t = await vraag('/rest/v1/cloud_saves?select=updated_at' + wie); if (!t || !t[0] || t[0].updated_at === gezien) return null;
+      const d = await vraag('/rest/v1/cloud_saves?select=data,updated_at' + wie); if (!d || !d[0]) return null; gezien = d[0].updated_at; return d[0].data;
+    },
+    /* vergelijkt met wat al geteld is. De eerste keer tellen de taken van vandaag mee, oudere niet. */
+    tel(save, oud) {
+      const sp = JSON.parse(JSON.stringify(oud || {})); let minuten = 0, anders = false;
+      for (const sleutel of Object.keys(save).filter(k => k.startsWith('spiritual_pressure_profile_'))) {
+        const p = lees(save, sleutel); if (!p) continue; const id = sleutel.slice(27), klaar = [...(p.tasks || []), ...(p.themeTasks || [])].filter(t => t && t.completed && t.completedAt), totaal = Number(p.totalTimeSpent) || 0, los = klaar.filter(t => sjabloon(t) > 0);
+        if (!sp[id]) { sp[id] = { tot: totaal, ids: los.map(t => t.id) }; anders = true; const nu = dag(Date.now()); minuten += klaar.concat((p.completedCustomMissions || []).filter(t => t && t.completedAt)).filter(t => dag(t.completedAt) === nu).reduce((s, t) => s + (sjabloon(t) || Number(t.durationMinutes) || 0), 0); continue; }
+        const q = sp[id]; if (totaal > q.tot) { minuten += totaal - q.tot; q.tot = totaal; anders = true; }
+        for (const t of los) if (!q.ids.includes(t.id)) { q.ids.push(t.id); minuten += sjabloon(t); anders = true; } q.ids = q.ids.slice(-400);
+      }
+      return anders ? { sp, minuten: Math.round(minuten) } : null;
+    }
+  };
+}
+}
