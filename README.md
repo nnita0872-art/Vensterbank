@@ -1,6 +1,6 @@
 # Vensterbank
 
-Plantenspel. Afgeronde taken uit Spiritual Pressure worden growth (1 uur taken = 30 minuten growth).
+Plantenspel. Afgeronde taken uit Spiritual Pressure worden growth (1 uur taken = 15 minuten growth).
 
 - `spel.js`: spelregels en prijzen (bovenaan bij INSTELLINGEN)
 - `planten.js`: hoe de planten getekend worden

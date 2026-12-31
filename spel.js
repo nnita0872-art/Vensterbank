@@ -6,21 +6,21 @@
    slot = eenmalig ontgrendelen: 10x wat een volgroeide plant waard is. uit = maakt uitlopers uit de grond; die tellen mee als eigen plant. knip.wortels = de stek heeft al wortels.
    Pilea verkoop je niet per node maar als top (vol = volgroeide top) of als uitloper.
    mak = hoe makkelijk te stekken (1 moeilijk, 3 makkelijk), snel = groeisnelheid (1 langzaam, 3 snel); dit staat in de shop.
-   grond = de stek kan ook direct in de aarde wortelen, perNode = stekw geldt per node van de stek, delen = hoe vaak je één plant kunt verdelen, knol = maakt losse knolletjes (hooguit zoveel tegelijk). */
+   grond = de stek kan ook direct in de aarde wortelen, perNode = stekw geldt per node van de stek, delen = hoe vaak je één plant kunt verdelen, knol = maakt losse knolletjes, 1 tot 10 tegelijk, verschilt per plant. */
 const SOORTEN = {
-  pothos: { naam: 'Epipremnum aureum', koop: 250, node: 10, stekw: 10, perNode: true, mak: 3, snel: 2, onder: 'Fijne wortels', groei: 5900, max: 5, glas: 3, glasTot: .3, start: [.3, .22, .14], knip: { vanaf: .45, kost: .3 } },
-  pilea: { naam: 'Pilea', slot: 1150, uit: true, uitVanaf: .35, uitVaak: 1.2, koop: 100, vol: 115, topVanaf: .4, stekw: 40, mak: 3, snel: 2, grond: true, onder: 'Dunne wortels en uitlopers onder de grond', groei: 6000, max: 5, glas: 2, glasTot: .4, start: [.3], knip: { baby: true } },
-  monstera: { naam: 'Monstera', slot: 4200, koop: 250, node: 60, stekw: 60, perNode: true, mak: 2, snel: 2, onder: 'Dikke, sterke wortels', groei: 12000, max: 3, glas: 1, glasTot: .4, start: [.2], knip: { vanaf: .55, kost: .2 } },
+  pothos: { naam: 'Epipremnum aureum', koop: 250, node: 10, stekw: 10, perNode: true, mak: 3, snel: 2, onder: 'Fijne wortels', groei: 2950, max: 5, glas: 3, glasTot: .3, start: [.3, .22, .14], knip: { vanaf: .45, kost: .3 } },
+  pilea: { naam: 'Pilea', slot: 1150, uit: true, uitVanaf: .35, uitVaak: 1.2, koop: 100, vol: 115, topVanaf: .4, stekw: 40, mak: 3, snel: 2, grond: true, onder: 'Dunne wortels en uitlopers onder de grond', groei: 3000, max: 5, glas: 2, glasTot: .4, start: [.3], knip: { baby: true } },
+  monstera: { naam: 'Monstera', slot: 4200, koop: 250, node: 60, stekw: 60, perNode: true, mak: 2, snel: 2, onder: 'Dikke, sterke wortels', groei: 6000, max: 3, glas: 1, glasTot: .4, start: [.2], knip: { vanaf: .55, kost: .2 } },
   /* calathea kun je niet stekken, alleen delen: het stuk dat je eraf haalt heeft al wortels en mag meteen in een pot */
-  calathea: { naam: 'Calathea zebrina', slot: 6400, uit: true, koop: 400, node: 80, stekw: 250, mak: 1, snel: 2, delen: 2, groei: 15000, max: 4, glas: 1, glasTot: .3, start: [.3], knip: { baby: true, wortels: true } },
+  calathea: { naam: 'Calathea zebrina', slot: 6400, uit: true, koop: 400, node: 80, stekw: 250, mak: 1, snel: 2, delen: 2, groei: 7500, max: 4, glas: 1, glasTot: .3, start: [.3], knip: { baby: true, wortels: true } },
   /* zamioculcas: een stukje tak maakt in het water eerst een knolletje; daaruit komen later de nieuwe takken */
-  zamio: { naam: 'Zamioculcas', slot: 32500, koop: 1000, node: 325, stekw: 100, mak: 2, snel: 1, grond: true, onder: 'Een dikke knol vol water', groei: 21000, max: 1, glas: 3, glasTot: .1, start: [.3], knip: { vanaf: .4, kost: .11 } },
+  zamio: { naam: 'Zamioculcas', slot: 32500, koop: 1000, node: 325, stekw: 100, mak: 2, snel: 1, grond: true, onder: 'Een dikke knol vol water', groei: 10500, max: 1, glas: 3, glasTot: .1, start: [.3], knip: { vanaf: .4, kost: .11 } },
   /* alocasia: knolletjes in de grond lopen uit; haal ze eruit en laat ze wortelen in het water */
-  alocasia: { naam: 'Alocasia Polly', slot: 12000, koop: 600, node: 200, stekw: 100, mak: 2, snel: 1, knol: 5, bak: 3, onder: 'De hoofdknol met losse knolletjes', groei: 18000, max: 3, glas: 2, glasTot: .2, start: [.28], knip: { baby: true } },
-  coleus: { naam: 'Coleus Wizard Rose', slot: 1500, koop: 150, node: 15, stekw: 10, perNode: true, mak: 3, snel: 3, grond: true, onder: 'Een dichte kluwen fijne wortels', groei: 3000, max: 2, glas: 2, glasTot: .2, start: [.3], knip: { vanaf: .4, kost: .2 } },
-  hoya: { naam: 'Hoya Flamingo Dream', slot: 6100, koop: 450, node: 38, stekw: 30, perNode: true, mak: 2, snel: 2, onder: 'Een klein bosje wortels', groei: 13500, max: 3, glas: 2, glasTot: .2, start: [.3], knip: { vanaf: .5, kost: .18 } },
-  calli: { naam: 'Hoya Black Cat', slot: 12100, koop: 800, node: 110, stekw: 90, perNode: true, mak: 2, snel: 1, grond: true, onder: 'Een klein bosje wortels', groei: 16000, max: 2, glas: 2, glasTot: .2, start: [.3], knip: { vanaf: .5, kost: .18 } },
-  retic: { naam: 'Alocasia Reticulata', slot: 18300, koop: 750, node: 305, stekw: 125, mak: 2, snel: 1, knol: 4, bak: 3, onder: 'De hoofdknol met losse knolletjes', groei: 18000, max: 2, glas: 2, glasTot: .2, start: [.28], knip: { baby: true } }
+  alocasia: { naam: 'Alocasia Polly', slot: 12000, koop: 600, node: 200, stekw: 100, mak: 2, snel: 1, knol: 1, bak: 3, onder: 'De hoofdknol met losse knolletjes', groei: 9000, max: 3, glas: 2, glasTot: .2, start: [.28], knip: { baby: true } },
+  coleus: { naam: 'Coleus Wizard Rose', slot: 1500, koop: 150, node: 15, stekw: 10, perNode: true, mak: 3, snel: 3, grond: true, onder: 'Een dichte kluwen fijne wortels', groei: 1500, max: 2, glas: 2, glasTot: .2, start: [.3], knip: { vanaf: .4, kost: .2 } },
+  hoya: { naam: 'Hoya Flamingo Dream', slot: 6100, koop: 450, node: 38, stekw: 30, perNode: true, mak: 2, snel: 2, onder: 'Een klein bosje wortels', groei: 6750, max: 3, glas: 2, glasTot: .2, start: [.3], knip: { vanaf: .5, kost: .18 } },
+  calli: { naam: 'Hoya Black Cat', slot: 12100, koop: 800, node: 110, stekw: 90, perNode: true, mak: 2, snel: 1, grond: true, onder: 'Een klein bosje wortels', groei: 8000, max: 2, glas: 2, glasTot: .2, start: [.3], knip: { vanaf: .5, kost: .18 } },
+  retic: { naam: 'Alocasia Reticulata', slot: 18300, koop: 750, node: 305, stekw: 125, mak: 2, snel: 1, knol: 1, bak: 3, onder: 'De hoofdknol met losse knolletjes', groei: 9000, max: 2, glas: 2, glasTot: .2, start: [.28], knip: { baby: true } }
 };
 const HANGT = { pothos: 1, hoya: 1, calli: 1 }; // deze soorten hangen met ranken naar beneden
 /* hoe hoog een plant met pot wordt bij groei 0, .2, .4 ... 1,6 (cm). Onder een lage plank stopt hij op tijd met groeien */
@@ -45,18 +45,18 @@ const UITLEG = {
 const BEELD = { pothos: [47, 26, 24], pilea: [34, 26, 21], monstera: [50, 30, 27], calathea: [40, 28, 23], zamio: [44, 34, 25], alocasia: [44, 30, 24], coleus: [40, 26, 22], hoya: [47, 26, 22], calli: [52, 28, 24], retic: [44, 30, 24] };
 const MUUR = '#3f5e4a', HOUT = '#553828'; // donkergroene muur, donkerbruin raam
 const TOKEN = 300;            // de schuif van de timer gaat in stapjes van 5 minuten
-const TAAK = .5;              // 2 minuten taken = 1 minuut groeien, dus 1 uur taken = 30 min growth
+const TAAK = .25;             // 4 minuten taken = 1 minuut growth, dus 1 uur taken = 15 min growth
 const START_TIJD = 12 * TOKEN; // 1 uur om mee te beginnen, die krijg je zodra je bent ingelogd
 const STEK_START = .08, STAP = 10;
-const WATER = 2 * 3600;       // zoveel groeitijd doe je met één keer water geven; daarna groeien ze half zo snel, ze gaan niet dood
+const WATER = 3600;           // zoveel groeitijd doe je met één keer water geven; daarna groeien ze half zo snel, ze gaan niet dood
 const AARDE_TRAAG = 1.5;     // direct in de aarde wortelen duurt anderhalf keer zo lang
 const MISLUKT = [0, .08, .05, .03]; // kans dat een stek niet aanslaat, bij stekgemak 1, 2 en 3: één keer in het water en één keer in de aarde
 const misKans = s => MISLUKT[SOORTEN[s].mak];
-const AANSLAAN = 1800;       // zoveel seconden growth na het planten weet je of hij het in de aarde redt
-const KNOL_PLANT = 900;      // zoveel seconden growth na het rijpen loopt een knolletje uit tot een plantje, als er nog plek is in de pot
+const AANSLAAN = 900;        // zoveel seconden growth na het planten weet je of hij het in de aarde redt
+const KNOL_PLANT = 450;      // zoveel seconden growth na het rijpen loopt een knolletje uit tot een plantje, als er nog plek is in de pot
 const KNOL_UITLOPER = .12;   // zo vaak maakt een alocasia een gewone uitloper in plaats van een knolletje
 const KNOL_MAAK = .13, KNOL_RIJP = .3; // hoeveel groei er nodig is voor een nieuw knolletje, en tot het rijp is
-const WORTEL = 3600;         // een stek moet zoveel seconden growth hebben om wortels te maken
+const WORTEL = 1800;         // een stek moet zoveel seconden growth hebben om wortels te maken
 const GLAS_TRAAG = 5;        // en groeit daar zoveel keer langzamer
 const BEGIN_KOLOMMEN = 4;     // 4 kolommen van 2 potten = 8 potten
 const MAX_UITBREIDING = 8;    // elke uitbreiding = 1 kolom = 2 potten erbij
@@ -138,7 +138,9 @@ const grensK = (p, k) => grens(p) + (k.weg ? k.weg.length / 9.2 : 0) + Math.max(
 const vast = k => !k.d && (k.w === undefined || k.w >= 1); // heeft hij al wortels?
 /* maakt deze plant nog een uitloper? Een calathea kun je maar een paar keer verdelen */
 const maaktUit = (p, k) => { const o = SOORTEN[p.s]; return o.uit && vast(k) && p.k.length < o.max && (!o.delen || (!k.u && (k.v || 0) < o.delen)); };
-const maaktKnol = (p, k) => { const o = SOORTEN[p.s]; return o.knol && vast(k) && k.g > .4 && ((k.c || []).length < o.knol || k.c.some(c => c.r < 1) || p.k.length < o.max); };
+/* hoeveel knolletjes er tegelijk aan een alocasia zitten ligt vast per plant; een volwassen plant maakt ze twee keer zo snel */
+const knolMax = k => 1 + Math.floor(P.dobbel(k.id * 13 + 5)() * 10), knolTempo = k => k.g >= .99 ? 2 : 1;
+const maaktKnol = (p, k) => { const o = SOORTEN[p.s]; return o.knol && vast(k) && k.g > .4 && ((k.c || []).length < knolMax(k) || k.c.some(c => c.r < 1) || p.k.length < o.max); };
 const groeit = p => p && !(p.p && p.p.v) && (p.glas ? p.glas.k.some(k => !k.d && (k.w < 1 || !k.kn && k.g < SOORTEN[p.glas.s].glasTot)) : p.p && p.p.k.some(k => !k.d && (k.w < 1 || k.q !== undefined) || vast(k) && (k.g < grensK(p.p, k) || maaktUit(p.p, k) || maaktKnol(p.p, k))));
 /* slaat een stek niet aan, dan wordt hij bruin en blijft hij staan tot je hem weghaalt */
 let geworpen = false; // de uitslag wordt meteen bewaard
@@ -155,9 +157,12 @@ function wortel(d) { let nieuws = false; const meld = x => { nieuws = true; toas
 function onderweg(p, k, f) { const m = p.k.find(x => x.ui !== undefined && maaktUit(p, x)) || k; if (m.ui === undefined) { m.ui = st.n++; m.b = m.b || 0; } m.b += f; if (m.b >= 1) { p.k.push({ id: m.ui, g: .005, b: 0, u: 1, mo: m.id }); delete m.ui; m.b = 0; m.v = (m.v || 0) + 1; } }
 /* een rijp knolletje dat blijft zitten loopt uit, één tegelijk en alleen als er plek is; een gewone uitloper komt meteen boven */
 function knolUit(p, k, d) { if (p.k.length >= SOORTEN[p.s].max || p.k.some(x => x !== k && (x.c || []).some(c => c.n > 0))) return; const c = k.c.find(c => c.r >= 1 && c.o) || k.c.find(c => c.n > 0) || k.c.find(c => c.r >= 1); if (!c) return; c.n = c.o ? 1 : Math.min(1, (c.n || 0) + d / KNOL_PLANT); if (c.n < 1 - 1e-6) return; k.c.splice(k.c.indexOf(c), 1); p.k.push({ id: c.id, g: .005, b: 0, u: 1, mo: k.id }); toast(c.o ? `Je ${heet(p)} heeft een uitloper` : `Een knolletje van je ${heet(p)} is uitgelopen`); return true; }
+/* elk knolletje heeft zijn eigen plekje in de aarde en blijft daar liggen als je een ander weghaalt */
+const vrijVak = k => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].find(v => !k.c.some(c => c.p === v)) ?? 0;
 function advance() {
   const t = now(); let dt = Math.max(0, (t - st.t) / 1000); st.t = t;
   for (const q of st.pots) if (q.p) { const g = topBij(q.p.s, ruimte(q.r)); g < P.OUD - .01 ? q.p.top = g : delete q.p.top; }
+  for (const q of st.pots) if (q.p) for (const k of q.p.k) for (const c of k.c || []) if (c.p === undefined) { const v = c.id % 5; c.p = k.c.some(x => x.p === v) ? vrijVak(k) : v; }
   const rijp = () => { for (const q of st.pots) if (q.p && P.HOY[q.p.s]) for (const k of q.p.k) if (vast(k)) P.hoyRijp(q.p.s, k, grensK(q.p, k)); }; rijp();
   kopers(); if (!st.run) return;
   let nieuws = false; while (dt > 0 && st.run > 0) {
@@ -165,7 +170,7 @@ function advance() {
     const d = Math.min(dt, st.run, STAP), nat = st.nat > 0 ? 1 : .5; dt -= d; st.run = Math.max(0, st.run - d); st.nat = Math.max(0, st.nat - d / WATER);
     for (const q of st.pots) if (q.glas) { const o = SOORTEN[q.glas.s]; for (const k of q.glas.k) if (!k.kn && !k.d && k.g < o.glasTot) k.g = Math.min(o.glasTot, k.g + nat * d / o.groei / GLAS_TRAAG); }
     for (const q of st.pots) if (q && q.p && !q.p.v) { const o = SOORTEN[q.p.s], f = nat * d / o.groei;
-      for (const k of [...q.p.k]) { if (!vast(k)) continue; if (maaktKnol(q.p, k)) { k.c = k.c || []; for (const c of k.c) c.r = Math.min(1, c.r + f / KNOL_RIJP); nieuws = knolUit(q.p, k, d) || nieuws; if (k.c.length < o.knol) { k.m = (k.m || 0) + f * soms(k.id) / KNOL_MAAK; if (k.m >= 1) { k.m = 0; const c = { id: st.n++, r: 0 }; if (q.p.k.length < o.max && Math.random() < KNOL_UITLOPER) c.o = 1; k.c.push(c); } } } if (k.g < grensK(q.p, k)) k.g = Math.min(grensK(q.p, k), k.g + (k.g < 1 ? f : f / 2)); if (k.g > (o.uitVanaf || .5) && maaktUit(q.p, k)) onderweg(q.p, k, f * soms(k.id) * (o.uitVaak || 1)); } }
+      for (const k of [...q.p.k]) { if (!vast(k)) continue; if (maaktKnol(q.p, k)) { k.c = k.c || []; for (const c of k.c) c.r = Math.min(1, c.r + f * knolTempo(k) / KNOL_RIJP); nieuws = knolUit(q.p, k, d) || nieuws; if (k.c.length < knolMax(k)) { k.m = (k.m || 0) + f * knolTempo(k) * soms(k.id) / KNOL_MAAK; if (k.m >= 1) { k.m = 0; const c = { id: st.n++, r: 0, p: vrijVak(k) }; if (q.p.k.length < o.max && Math.random() < KNOL_UITLOPER) c.o = 1; k.c.push(c); } } } if (k.g < grensK(q.p, k)) k.g = Math.min(grensK(q.p, k), k.g + (k.g < 1 ? f : f / 2)); if (k.g > (o.uitVanaf || .5) && maaktUit(q.p, k)) onderweg(q.p, k, f * soms(k.id) * (o.uitVaak || 1)); } }
     nieuws = wortel(d) || nieuws; rijp(); if (st.run <= 0) { st.run = 0; if (!nieuws) toast('Je growth is om'); st.a = t; save(); } else if (geworpen) { st.a = t; save(); } geworpen = false;
   }
 }
@@ -357,7 +362,7 @@ function plaatsKnoppen() {
   const kp = snij && zoom && groepen[sel] ? groepen[sel].pt : [], kpk = kp.map(q => q.id + '.' + q.m).join() + JSON.stringify(snij && snij.keus); if ($('knips').dataset.k !== kpk) { $('knips').dataset.k = kpk; const u = snij && snij.keus; $('knips').innerHTML = kp.map(q => `<button class="knipk${u && u.id === q.id && u.m === q.m ? ' aan' : ''}" data-t="${q.id}" data-m="${q.m}" aria-label="Hier knippen"></button>`).join(''); }
   kp.forEach((q, n) => { const o = groepen[sel].o.position, [x, y] = scherm(o.x + q.p.x, o.y + q.p.y, q.p.z), e = $('knips').children[n].style; e.left = x + 'px'; e.top = y + 'px'; });
   const kn = kijk && zoom && groepen[sel] ? groepen[sel].kn || [] : [], kk = kn.map(c => c.id + (c.rijp ? 'r' : '')).join(); if ($('knollen').dataset.k !== kk) { $('knollen').dataset.k = kk; $('knollen').innerHTML = kn.map(c => `<button class="knolk${c.rijp ? ' rijp' : ''}" data-t="${c.tak}" data-c="${c.id}" ${c.rijp ? '' : 'disabled'} aria-label="${c.rijp ? 'Rijp knolletje eraf halen' : 'Knolletje is nog niet rijp'}"></button>`).join(''); }
-  kn.forEach((c, n) => { const o = groepen[sel].o.position, [x, y] = scherm(o.x + c.p.x, o.y + c.p.y, c.p.z), [x2] = scherm(o.x + c.p.x + c.R * 1.5, o.y + c.p.y, c.p.z), e = $('knollen').children[n].style, g = Math.max(c.rijp ? 44 : 20, (x2 - x) * 2); e.left = x + 'px'; e.top = y + 'px'; e.width = e.height = g + 'px'; });
+  kn.forEach((c, n) => { const o = groepen[sel].o.position, [x, y] = scherm(o.x + c.p.x, o.y + c.p.y, c.p.z), [x2] = scherm(o.x + c.p.x + c.R * 1.5, o.y + c.p.y, c.p.z), e = $('knollen').children[n].style, g = Math.max(c.rijp ? (kn.length > 3 ? 34 : 44) : 16, (x2 - x) * 2); e.left = x + 'px'; e.top = y + 'px'; e.width = e.height = g + 'px'; });
   if (naast) naast.l.forEach((x, n) => { const p = x.o.position, [a, o] = scherm(p.x - x.b / 2, p.y, p.z), [c, d] = scherm(p.x + x.b / 2, p.y + x.h, p.z), e = $('naast').children[n]; if (!e) return; const w = Math.max(40, c - a), h = Math.max(44, o - d); e.style.left = (a + c - w) / 2 + 'px'; e.style.top = o - h + 'px'; e.style.width = w + 'px'; e.style.height = h + 'px'; });
   balken();
   /* raster laten zien zolang je sleept, en plusjes waar nog een pot past */
@@ -540,7 +545,7 @@ function panel(force) {
     else if (kaart === 'info') { const o = SOORTEN[infoS], [, waar, bloei] = UITLEG[infoS], rij = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`, pc = Math.round(misKans(infoS) * 100), per = o.knip.wortels ? 100 - pc : Math.round((1 - pc / 100) ** 2 * 100);
       h = `<div class="row"><h2>${o.naam}</h2>${btn('infoterug', 'Terug')}</div><dl class="feit">${rij('Stekgemak', stip(o.mak, '') + `<small>${per}% kans dat het lukt</small>`)}${rij('Groeisnelheid', stip(o.snel, '') + `<small>${duur((1 - o.start[0]) * o.groei)} tot volgroeid</small>`)}${rij('Wortelt in', waar)}${rij('Stek verkopen', geld(o.stekw) + (o.perNode ? ' per node' : ''))}${rij('Volgroeid', geld(volPrijs(infoS)))}${rij('Hoogte', s_hoog(infoS))}${rij('In één pot', o.max > 1 ? `Tot ${o.max} planten` : '1 plant')}${rij('Bloei', bloei)}</dl>`; }
     else if (p && p.v) h = `<div class="row"><div><h2>${esc(heet(p))}</h2><p id="koper"></p></div>${btn('nietkoop', 'Toch houden')}</div>`;
-    else if (p && kijk) { const n = rijp(p), al = p.k.reduce((a, k) => a + (k.c || []).length, 0), o = SOORTEN[p.s], bezig = p.k.find(k => k.ui !== undefined), loopt = p.k.flatMap(k => k.c || []).find(c => c.n > 0); h = `<div class="row"><h2>${o.naam}</h2>${st.los.some(k => k.kn && k.w < 1) && o.knol ? btn('naarknol', 'In een bakje', 0, 1) : btn('kijkuit', 'Terug')}</div>` + (o.knol ? `<p>${n ? `<b>${n} rijp${n > 1 ? 'e' : ''} knolletje${n > 1 ? 's' : ''}, tik erop om te pakken</b>` : al ? 'De knolletjes zijn nog niet rijp' : 'Nog geen losse knolletjes'}</p>${loopt ? `<p>Eén loopt uit: over ${Math.max(1, Math.ceil((1 - loopt.n) * KNOL_PLANT / 60))} min growth is het een plantje</p>` : ''}` : o.uit ? `<p>${p.k.length >= o.max ? 'De pot is vol, er komt geen uitloper bij' : bezig ? `Nieuwe ${p.s === 'pilea' ? 'uitloper' : 'scheut'} onderweg, ${Math.floor((bezig.b || 0) * 100)}%` : 'Nog geen uitloper onderweg'}</p>` : ''); }
+    else if (p && kijk) { const n = rijp(p), al = p.k.reduce((a, k) => a + (k.c || []).length, 0), o = SOORTEN[p.s], bezig = p.k.find(k => k.ui !== undefined), loopt = p.k.flatMap(k => k.c || []).find(c => c.n > 0); h = `<div class="row"><h2>${o.naam}</h2>${n > 1 ? btn('pakknol', `Pak alle ${n}`, 0, 1) : o.knol && st.los.some(k => k.kn && k.w < 1) ? btn('naarknol', 'In een bakje', 0, 1) : btn('kijkuit', 'Terug')}</div>` + (o.knol ? `<p>${n ? `<b>${n} rijp${n > 1 ? 'e' : ''} knolletje${n > 1 ? 's' : ''}, tik erop om te pakken</b>` : al ? 'De knolletjes zijn nog niet rijp' : 'Nog geen losse knolletjes'}</p>${loopt ? `<p>Eén loopt uit: over ${Math.max(1, Math.ceil((1 - loopt.n) * KNOL_PLANT / 60))} min growth is het een plantje</p>` : ''}` : o.uit ? `<p>${p.k.length >= o.max ? 'De pot is vol, er komt geen uitloper bij' : bezig ? `Nieuwe ${p.s === 'pilea' ? 'uitloper' : 'scheut'} onderweg, ${Math.floor((bezig.b || 0) * 100)}%` : 'Nog geen uitloper onderweg'}</p>` : ''); }
     else if (p && kaart === 'verkoop') { const u = uitlopers(p), k = grootste(p); h = `<div class="row"><h2>Pilea verkopen</h2>${btn('terug', 'Terug')}</div><div class="lijst" style="margin-top:10px">${lijn('top', 'Top', top(k), k.u || k.g < SOORTEN.pilea.topVanaf)}${lijn('uitloper', `Uitloper (${u})`, u ? Math.max(SOORTEN.pilea.stekw, top(kleintjes(p)[0])) : SOORTEN.pilea.stekw, !u)}${lijn('alles', 'Hele plant', waarde(p))}</div>`; }
     else if (p && kaart === 'leeftijd') h = `<div class="row"><h2>Hoe groot mag hij worden?</h2>${btn('terug', 'Terug')}</div><div class="lims">${p.k.map((k, i) => `<div class="lim${wijs === k.id ? ' aan' : ''}" data-wijs="${k.id}"><div style="--een:${100 / P.OUD}%"><u id="m${i}"></u><i id="g${i}"></i></div><span id="l${i}"></span></div>`).join('')}</div><div class="row" id="limnog" hidden><p>De plank erboven zit te laag om groter te worden</p>${btn('hoger', 'Plank hoger', 0, 1)}</div><div class="row"><input type="range" id="oudte" min="0.5" max="${P.OUD}" step="0.05" value="${p.oud || 1}" style="--v:${oudPct(p.oud || 1)}%" aria-label="Hoe groot mag hij worden"></div><div class="schaal"><span>Klein</span><span style="left:${oudPct(1)}%">Aanbevolen</span><span>Oud</span></div>`;
     else if (p && kaart === 'naam') h = `<form id="naamform"><div class="row"><h2>Bijnaam</h2>${btn('terug', 'Terug').replace('<button', '<button type="button"')}</div><div class="row" style="margin-top:8px"><input id="bijnaam" type="text" maxlength="20" autocomplete="off" enterkeyhint="done" placeholder="${SOORTEN[p.s].naam}" aria-label="Bijnaam voor ${SOORTEN[p.s].naam}" value="${esc(p.nm || '')}"><button class="go">Opslaan</button></div></form>`;
@@ -559,7 +564,7 @@ function panel(force) {
     else if (kaart === 'tijd') {
       h = sluit + (st.run > 0 ? `<span id="klok"></span><div class="acts">${btn('halt', 'Stop, rest terug')}</div>`
         : st.saldo > 0 ? `<h2 id="koptekst"></h2><div class="row"><input type="range" id="tok" min="1" max="${maxTok()}" value="${kies = Math.min(kies, maxTok())}" aria-label="Aantal minuten growth">${btn('start', '', 0, 1)}</div>`
-        : mag() ? `<h2>Je growth is op</h2><p>1 uur taken geeft 30 min growth.</p>`
+        : mag() ? `<h2>Je growth is op</h2><p>1 uur taken geeft 15 min growth.</p>`
         : `<h2>Log eerst in</h2><p>Je begint met 60 min growth.</p><div class="acts" style="margin-top:10px">${btn('inst', 'Inloggen', 0, 1)}</div>`);
       if (!window.TAKEN) h += `<div class="klein"><span>Taken gedaan</span>${[15, 30, 60].map(m => btn('taak-' + m, `+${m}`)).join('')}<span>min</span></div>`; }
     else if (kaart === 'over') h = sluit + `<h2>Tuin overzetten?</h2><p>Deze komt in de plaats van de tuin die hier nu staat.</p><div class="acts" style="margin-top:10px">${btn('over', 'Overzetten', 0, 1)}</div>`;
@@ -610,6 +615,7 @@ const DO = {
     st.los.push(k); pop(sel, '+1 stek'); snij.keus = null; (snij.nieuw = snij.nieuw || []).push(k.id); if (!knipbaar(p) || (o.baby && !uitlopers(p))) DO.klaarknip(); },
   /* wat je net knipte heb je meteen in je hand: tik op een glas of pot en alles staat erin */
   klaarknip() { const l = snij ? st.los.filter(k => (snij.nieuw || []).includes(k.id)) : []; snij = null; if (l.length) naarHand(l[0]); },
+  pakknol() { const p = st.pots[sel].p; let n = 0; for (const k of p.k) for (const c of (k.c || []).filter(c => c.r >= 1 && !c.o)) { k.c.splice(k.c.indexOf(c), 1); st.los.push({ id: c.id, s: p.s, g: STEK_START, w: 0, kn: 1 }); n++; } pop(sel, `+${n} knolletjes`); },
   naarknol() { const k = st.los.find(k => k.kn && k.w < 1); kijk = false; if (k) naarHand(k); },
   kies(id) { uitgezet.has(+id) ? uitgezet.delete(+id) : uitgezet.add(+id); const x = inHand(); if (x && x.alle && x.alle.every(k => uitgezet.has(k.id))) uitgezet.delete(+id); },
   plekbij() { const x = inHand(); if (!x || !x.alle) return; const t = wachtplek(x), oud = hand; hand = t === 'pot' ? 'pot.' + (st.inv.pot[0] ?? 0) : t; const g = gaten(); hand = oud; if (!g.length) return toast('Er is geen ruimte meer, haal eerst iets weg');
