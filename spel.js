@@ -708,7 +708,12 @@ function uitLink() { const m = /^#tuin=([\w-]+)$/.exec(location.hash); if (!m) r
 addEventListener('hashchange', () => st && uitLink());
 /* afgeronde taken uit Spiritual Pressure ophalen (alleen lezen); elke taak telt één keer */
 let ophalen = false;
-async function haalTaken() { if (!window.TAKEN || !TAKEN.wie() || ophalen || document.hidden) return; ophalen = true; try { const save = await TAKEN.haal(); if (save) { const uit = TAKEN.tel(save, st.sp); if (uit) { advance(); st.sp = uit.sp; if (uit.minuten > 0) bij(uit.minuten); acted(); } } } catch (e) {} ophalen = false; }
+/* cadeautjes: wie inlogt met dit adres (hier onleesbaar gemaakt) krijgt één keer de plant, alsof hij hem net gekocht heeft. Pas als zijn eigen tuin geladen is.
+   Dat hij het gehad heeft staat bij sp, zodat het ook na opnieuw beginnen bij één keer blijft */
+const KADO = { '416d0b373dc39b5eac135a0301ba2db06c3f95c9435d094b7b34a5e0c28b5828': 'pilea' };
+async function kado() { try { const nr = TAKEN.nr(), l = wolkLaatst(); if (wolkKeuze || !st.welkom || !l || l.id !== nr) return; const c = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('vensterbank-kado:' + TAKEN.wie().trim().toLowerCase())))).map(b => b.toString(16).padStart(2, '0')).join(''), s = KADO[c]; if (!s || TAKEN.nr() !== nr || wolkKeuze || (st.sp || {})['kado_' + s]) return;
+  advance(); (st.sp = st.sp || {})['kado_' + s] = 1; st.open[s] = 1; koopStek(s); toast(`Cadeautje: je krijgt een gratis ${SOORTEN[s].naam}!`); acted(); } catch (e) {} }
+async function haalTaken() { if (window.TAKEN && TAKEN.wie() && !document.hidden) await kado(); if (!window.TAKEN || !TAKEN.wie() || ophalen || document.hidden) return; ophalen = true; try { const save = await TAKEN.haal(); if (save) { const uit = TAKEN.tel(save, st.sp); if (uit) { advance(); st.sp = uit.sp; if (uit.minuten > 0) bij(uit.minuten); acted(); } } } catch (e) {} ophalen = false; }
 {
   const start = hot => { let l = null; try { l = lees(JSON.parse(localStorage.getItem(KEY))); } catch (e) {} const h = lees(hot); if (h && (!l || h.a >= l.a)) l = h; const since = l ? l.a : 0; begin(l || fresh()); if (window.claude && claude.use) cloud(since); wolkSync().then(haalTaken); if (window.TAKEN && !TAKEN.wie()) open('instel'); uitLink(); setInterval(haalTaken, 30000); document.addEventListener('visibilitychange', () => { clearTimeout(wolkT); wolkSync().then(haalTaken); }); };
   const hot = window.claude && claude.hot; if (hot && hot.snapshot) hot.snapshot(() => st); hot && hot.ready ? hot.ready(start) : start(hot && hot.data);
