@@ -12,6 +12,9 @@ soort-coleus
 soort-hoya-black-cat
 soort-hoya-flamingo
 soort-zamioculcas
+soort-spathiphyllum
+soort-zenzi
+soort-tradescantia
 80-bloemen
 81-onder-de-grond
 82-materialen-en-wind

@@ -40,7 +40,7 @@ class Bouw {
     const k = (o.rol || 0) * 5.8 / W, q = (o.buig || .001) * (nat ? .6 + h1 * 1.1 : 1) / L, f = o.vouw || 0, cup = o.bol || 0, kr = o.rand || 0, rp = (o.golf || 0) * (nat ? 2.2 : STIJL.fijn ? 1.5 : 1), fase = o.fase || 0;
     const spiraal = o.krimp && o.rol > .001 ? this.rolvorm(o, W, nu, nv) : null;
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const u = i / nu - .5, v = j / nv, x = u * W, t = (v - att) * L * (spiraal ? 1 - zacht(o.rol * 1.5) * (1 - zacht((v - att + .02) / .07)) : 1); let x1 = x, z = 0;
+      const v = j / nv, u = (i / nu - .5) * (spiraal && o.snij ? Math.min(1, 1.97 * o.snij(v)) : 1), x = u * W, t = (v - att) * L * (spiraal ? 1 - zacht(o.rol * 1.5) * (1 - zacht((v - att + .02) / .07)) : 1); let x1 = x, z = 0;
       if (spiraal) { const p = spiraal[j][i]; x1 = p[0]; z += p[1]; }
       else if (k > .001) { x1 = Math.sin(x * k) / k; z += (1 - Math.cos(x * k)) / k; }
       const y1 = Math.sin(q * t) / q; z -= (1 - Math.cos(q * t)) / q;
@@ -48,7 +48,7 @@ class Bouw {
       if (kr) { const h = Math.atan2(t, x), d = (x * x + t * t) / (L * L) * 4; z += kr * L * d * (.6 * Math.sin(h * 2 + fase * 2) + .4 * Math.sin(h * 3 + fase * 5) + .25 * Math.sin(h * 7 + fase * 3)) - .02 * L * Math.exp(-d * 14); }
       if (this.rd) (this.rood = this.rood || new Set()).add(this.p.length / 3);
       this.p.push(at.x + X.x * x1 + T.x * y1 + N.x * z, at.y + X.y * x1 + T.y * y1 + N.y * z, at.z + X.z * x1 + T.z * y1 + N.z * z);
-      const m = .004; this.u.push(vak[0] + vak[2] * mix(m, 1 - m, i / nu), 1 - (vak[1] + vak[2] * mix(m, 1 - m, v))); this.c.push(...(vlek && v > .8 ? meng(tint, [tint[0] * 1.9, tint[1] * .75, tint[2] * .5], zacht((v - .8) * 5)) : tint)); this.w.push(o.gew === undefined ? this.hoogGew(at) : o.gew, Math.hypot(t, x) * .1, fase * 3);
+      const m = .004; this.u.push(vak[0] + vak[2] * mix(m, 1 - m, u + .5), 1 - (vak[1] + vak[2] * mix(m, 1 - m, v))); this.c.push(...(vlek && v > .8 ? meng(tint, [tint[0] * 1.9, tint[1] * .75, tint[2] * .5], zacht((v - .8) * 5)) : tint)); this.w.push(o.gew === undefined ? this.hoogGew(at) : o.gew, Math.hypot(t, x) * .1, fase * 3);
       if (i < nu && j < nv) { const a = b + j * (nu + 1) + i, d = a + nu + 1; this.i.push(a, a + 1, d, a + 1, d + 1, d); }
     }
     const duw = o.vast ? V(0, 0, 0) : this.duw(b, at, nu, nv);
@@ -58,8 +58,9 @@ class Bouw {
   }
   /* Een nieuw blad zit als een spiraal om zijn hoofdnerf gerold: de ene helft binnenin, de andere er strak omheen. Bij het openen laat eerst de buitenste rand los,
      daarna pas de binnenste helft. hw(v) = halve breedte van het blad op hoogte v, zodat de rol naar de punt toe vanzelf dun wordt */
-  rolvorm(o, W, nu, nv) { const open = 1 - o.rol, hw = o.hw || (v => .48 * Math.pow(Math.sin(Math.PI * klem(v, .02, .98)), .6)), uit = [], m = nu / 2, fijn = 6; for (let j = 0; j <= nv; j++) { const v = j / nv, H = Math.max(.1, hw(v)) * W, rij = Array(nu + 1); rij[m] = [0, 0];
-      for (const kant of [1, -1]) { let h = 0, px = 0, pz = 0; for (let i = 1; i <= m; i++) { for (let f = 0; f < fijn; f++) { const x = (i - 1 + (f + .5) / fijn) / nu * W, d = x / H, ds = W / nu / fijn, R = H * mix(o.strak || 1, 1, zacht(open * 1.3)) * mix(.1 + .9 * zacht(v / .2), 1, zacht(open * 1.6)) * (kant > 0 ? .165 + .045 * d : .155 - .06 * Math.min(1, d)), los = kant > 0 ? zacht(open * 2.1 - (1 - Math.min(1, d)) * .75) : zacht(open * 1.75 - .28 - Math.min(1, d) * .5), ka = (1 - los) / R; h += ka * ds; px += Math.cos(h) * ds; pz += Math.sin(h) * ds; } rij[m + kant * i] = [kant * px, pz]; } }
+  /* snij(v) = zelfde breedte, maar dan volgt ook het rooster de bladrand: dan is de rand van een opgerold blad glad */
+  rolvorm(o, W, nu, nv) { const open = 1 - o.rol, hw = o.snij || o.hw || (v => .48 * Math.pow(Math.sin(Math.PI * klem(v, .02, .98)), .6)), uit = [], m = nu / 2, fijn = 6; for (let j = 0; j <= nv; j++) { const v = j / nv, sm = o.snij ? Math.min(1, 1.97 * hw(v)) : 1, H = Math.max(o.snij ? .03 : .1, hw(v)) * W, rij = Array(nu + 1); rij[m] = [0, 0];
+      for (const kant of [1, -1]) { let h = 0, px = 0, pz = 0; for (let i = 1; i <= m; i++) { for (let f = 0; f < fijn; f++) { const x = (i - 1 + (f + .5) / fijn) / nu * W * sm, d = x / H, ds = W * sm / nu / fijn, R = H * mix(o.strak || 1, 1, zacht(open * 1.3)) * mix(.1 + .9 * zacht(v / .2), 1, zacht(open * 1.6)) * (kant > 0 ? .165 + .045 * d : .155 - .06 * Math.min(1, d)), los = kant > 0 ? zacht(open * 2.1 - (1 - Math.min(1, d)) * .75) : zacht(open * 1.75 - .28 - Math.min(1, d) * .5), ka = (1 - los) / R; h += ka * ds; px += Math.cos(h) * ds; pz += Math.sin(h) * ds; } rij[m + kant * i] = [kant * px, pz]; } }
       uit.push(rij); } return uit; }
   buis(pt, straal, kleur, m = 7, gew) {
     if (this.droog) { if (!this.begin) this.begin = pt[0].clone(); if (this.lijnen && !this.los) this.lijnen.push(pt.map(p => [p.x, p.y, p.z])); return; }

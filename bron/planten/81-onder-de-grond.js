@@ -1,5 +1,5 @@
 /* waar elke plant in de pot de grond in gaat */
-function beginPlek(soort, tak, nr, tot) { const r = dobbel(soort === 'zamio' ? tak.id : zaad(tak)); if (soort === 'monstera') return Math.min(3, tot) > 1 || tak.pl !== undefined ? [[-2.7, 0], [2.7, .2], [0, 1.9]][nr % 3] : [0, 0]; if (soort === 'coleus') return colPlek(nr, tot, tak); if (soort === 'pothos' || HOY[soort]) { const a = [-36, 44, 4, -80, 84][nr] * D; return [Math.sin(a) * 1.9, Math.cos(a) * 1.9]; } if (soort === 'pilea') { const a = PILPLEK[nr][0] + (nr ? r() * .3 - .15 : 0), d = PILPLEK[nr][1]; return [Math.sin(a) * d, Math.cos(a) * d * .85]; } return plekje(nr, r, soort === 'zamio' ? 3 : soort === 'calathea' ? CALA.ver : ALO.ver); }
+function beginPlek(soort, tak, nr, tot) { const r = dobbel(soort === 'zamio' || soort === 'zenzi' ? tak.id : zaad(tak)); if (soort === 'monstera') return Math.min(3, tot) > 1 || tak.pl !== undefined ? [[-2.7, 0], [2.7, .2], [0, 1.9]][nr % 3] : [0, 0]; if (soort === 'coleus') return colPlek(nr, tot, tak); if (soort === 'pothos' || HOY[soort]) { const a = [-36, 44, 4, -80, 84][nr] * D; return [Math.sin(a) * 1.9, Math.cos(a) * 1.9]; } if (soort === 'pilea') { const a = PILPLEK[nr][0] + (nr ? r() * .3 - .15 : 0), d = PILPLEK[nr][1]; return [Math.sin(a) * d, Math.cos(a) * d * .85]; } if (soort === 'trad') return tot > 1 || tak.pl !== undefined ? trPlek(nr) : [0, 0]; return plekje(nr, r, soort === 'spat' ? SPAT.ver : soort === 'zamio' || soort === 'zenzi' ? 3 : soort === 'calathea' ? CALA.ver : ALO.ver); }
 
 /* ---------- onder de grond (corm radar): de wortels van elke soort, en knollen, wortelstokken en losse knolletjes ----------
    Naar foto's van uitgepotte planten. n = hoofdwortels, dik = straal in cm, l = lengte, zij = afstand tussen zijwortels,
@@ -13,6 +13,9 @@ const WORTELS = {
   zamio: { n: 9, dik: .2, l: 16, zij: 3.2, zl: 1.8, fijn: 0, krul: .22, daal: .7, k: ['#a98350', '#d3b382', '#f4e8cb'] },
   alocasia: { n: 13, dik: .13, l: 16, zij: 2, zl: 2.4, fijn: 1, krul: .46, daal: .45, k: ['#d2b98a', '#eadcb8', '#fbf6e6'] },
   retic: { n: 11, dik: .16, l: 17, zij: 2.3, zl: 2.2, fijn: 1, krul: .4, daal: .5, k: ['#c3a273', '#e0cda2', '#f8f0d9'] },
+  spat: { n: 14, dik: .11, l: 15, zij: 1.6, zl: 2.4, fijn: 1, krul: .4, daal: .6, k: ['#b99a68', '#e2cfa4', '#faf3de'] },
+  zenzi: { n: 8, dik: .2, l: 14, zij: 3.2, zl: 1.8, fijn: 0, krul: .22, daal: .7, k: ['#a98350', '#d3b382', '#f4e8cb'] },
+  trad: { n: 12, dik: .06, l: 11, zij: .9, zl: 2.4, fijn: 2, krul: .42, daal: .7, k: ['#b99f74', '#e8dab8', '#fffaf0'] },
   coleus: { n: 15, dik: .06, l: 14, zij: .8, zl: 2.8, fijn: 3, krul: .36, daal: .95, k: ['#cdb487', '#efe4c8', '#fffaf0'] },
   hoya: { n: 6, dik: .1, l: 11, zij: 1.1, zl: 2, fijn: 1, krul: .55, daal: .6, k: ['#5f452e', '#b58f56', '#ead6a4'] },
   calli: { n: 7, dik: .12, l: 12, zij: 1.3, zl: 2.2, fijn: 1, krul: .5, daal: .6, k: ['#4f3a29', '#a5834f', '#e4d2a2'] } };
