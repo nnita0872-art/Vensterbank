@@ -9,7 +9,7 @@ if (los.length) { console.error('Staat niet in volgorde.txt: ' + los.join(', '))
 const merk = map + '.gebouwd';
 /* iemand heeft planten.js zelf aangepast: dan niet stilletjes overschrijven */
 if (fs.existsSync(merk) && som(lees('planten.js')) !== lees(merk).trim()) { console.error('planten.js is met de hand veranderd. Zet die wijziging eerst in bron/planten (kijk met: git diff planten.js), draai daarna: git checkout planten.js && node bouw.mjs'); process.exit(1); }
-const uit = volgorde.map(f => lees(map + f + '.js').trimEnd()).join('\n\n') + '\n'; fs.writeFileSync('planten.js', uit); fs.writeFileSync(merk, som(uit) + '\n');
+const ruw = volgorde.map(f => lees(map + f + '.js').trimEnd()).join('\n\n') + '\n', uit = ruw + `window.PLANT.nr = '${som(ruw).slice(0, 12)}';\n`; fs.writeFileSync('planten.js', uit); fs.writeFileSync(merk, som(uit) + '\n');
 for (const f of ['planten.js', 'spel.js', 'koppeling.js']) execFileSync(process.execPath, ['--check', f], { stdio: 'inherit' });
 console.log('planten.js gemaakt uit', volgorde.length, 'bestanden');
 if (process.argv[2] === 'live') {

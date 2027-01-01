@@ -24,6 +24,12 @@ Lees alleen wat je nodig hebt: voor één plant zijn `01-gereedschap.js`, `02-bl
 2. `82-materialen-en-wind.js` (materiaal), `83-pot-en-plant.js` (`TEKEN`, en `POLVORM` als hij uit de grond komt), `81-onder-de-grond.js` (`WORTELS`, `beginPlek`), `80-bloemen.js` (`BLOEI`), `84-glas-en-bakje.js` (`kleur`, `dik`, `diep`), `85-knippen-en-verplaatsen.js` (`nodes`, `plekken`, `knip`).
 3. `spel.js`: `SOORTEN`, `BEELD`, en `HANGT` als hij hangt.
 
+## Snelheid en bladeren uit elkaar
+- `schik()` (03) houdt bladeren los van elkaar, van stengels (`STIJL.schoon`) en van buren. Dat is het zwaarste rekenwerk. Het spel bewaart de uitkomst (`PASSEN`) in de browser, zodat openen snel gaat.
+- `python3 test/door.py <soort>` telt hoe vaak een blad nog door een steel of blad gaat. Maak dat getal nooit hoger.
+- Bij slepen en zwaaien (`zwaait` in `spel.js`) staan wolken en matglas stil en mag het beeld even grover. Dat hoort zo.
+- Wat iemand koopt staat in `koopStek` en `KRIJG`.
+
 ## Live zetten
 1. `git pull` en kijk of een andere chat iets heeft veranderd.
 2. `node bouw.mjs live`: maakt `planten.js`, verhoogt `?v=` en zet de bestanden voor het spel in Claude klaar in `.claude-spel/`.

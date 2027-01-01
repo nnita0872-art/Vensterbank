@@ -30,5 +30,5 @@ function houMaat(s, t, tot) { const d = Math.min(3, tot); if (s === 'coleus' && 
 function uitPot(s, t, nr, tot) { const k = houMaat(s, JSON.parse(JSON.stringify(t)), tot), c = { calathea: CALA, alocasia: ALO, retic: RET }[s];
   if (c || s === 'pilea') { const g = c ? t.g : pileaMaatG(t), oud = t.kl !== undefined || t.ma; k.nk = oud ? t.nk || 0 : nr; k.ma = [+(c ? maatBasis(t, nr, g, 1, c.klein) : maatBasis(t, nr, g, 1.04, .94)).toFixed(4), +g.toFixed(4), t.u || (t.ma ? t.ma[2] : t.kl !== undefined) ? 1 : 0]; delete k.kl; } else if (s === 'pothos' || HOY[s]) k.pv = nr;
   if (t.u && BLOEI[s] && t.g > BLOEI[s][0]) k.gb = 1; delete k.u; delete k.mo; delete k.pl; return k; }
-window.PLANT = { vakVan, vrijVakje, houMaat, uitPot, HOY, hoyRijp, hoyKnip, omlijn, randMaat, stek, plekken, knip, stukken, dikte, onder, kijkpot, bak, OUD, STIJL, nieuweWind, glas, rankMaat, rankWeg, nodes, Bouw, plant, pot, weg, POT, dobbel, eigen };
+window.PLANT = { PASSEN, vakVan, vrijVakje, houMaat, uitPot, HOY, hoyRijp, hoyKnip, omlijn, randMaat, stek, plekken, knip, stukken, dikte, onder, kijkpot, bak, OUD, STIJL, nieuweWind, glas, rankMaat, rankWeg, nodes, Bouw, plant, pot, weg, POT, dobbel, eigen };
 })();

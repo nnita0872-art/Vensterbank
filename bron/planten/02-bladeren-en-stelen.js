@@ -1,5 +1,5 @@
 /* ---------- mesh-bouwer: alle bladeren en stelen van één pot in twee meshes ---------- */
-const STIJL = { licht: 0, fijn: 0, natuur: 0, schoon: 0, rustig: 0 }, hak = (a, n) => { const x = Math.sin(a * 91.7 + n * 37.1) * 43758.5; return x - Math.floor(x); };
+const STIJL = { licht: 0, fijn: 0, natuur: 0, schoon: 1, rustig: .25 }, hak = (a, n) => { const x = Math.sin(a * 91.7 + n * 37.1) * 43758.5; return x - Math.floor(x); };
 const ROOD = [.6, .07, .055];
 /* Snoeien: tak.cut = [[tot en met welk blad, hoeveel ouder die bladeren zijn dan ze lijken]]. Zo houden de bladeren onder de snede hun maat. */
 const ouder = (tak, i) => (tak.cut || []).reduce((e, c) => e + (i <= c[0] ? c[1] : 0), 0), laatste = tak => (tak.cut || []).reduce((m, c) => Math.max(m, c[0]), -1);
@@ -8,7 +8,7 @@ const ouder = (tak, i) => (tak.cut || []).reduce((e, c) => e + (i <= c[0] ? c[1]
    lf = leeftijd van de tak (zamioculcas), kl en nk = hoe groot en op welke plek een jong plantje stond (pilea, calathea). d = niet aangeslagen */
 const zaad = tak => tak.z || tak.id, uitF = tak => tak.f !== undefined;
 /* pl = het vaste plekje van een plant in zijn pot. Haal je er een plant uit, dan blijven de andere zo precies staan waar ze stonden */
-const vakVan = (t, i) => t.pl === undefined ? i : t.pl, vrijVakje = l => [0, 1, 2, 3, 4].find(v => !l.some((t, i) => vakVan(t, i) === v)) ?? l.length;
+const vakVan = (t, i) => t.pl === undefined ? i : t.pl, vrijVakje = l => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].find(v => !l.some((t, i) => vakVan(t, i) === v)) ?? l.length;
 const rodeTak = (B, tak) => { const k = B.omg && B.omg.snij && B.omg.snij.keus; return k && k.id === tak.id ? k : null; };
 class Bouw {
   constructor() { this.p = []; this.u = []; this.c = []; this.i = []; this.w = []; }

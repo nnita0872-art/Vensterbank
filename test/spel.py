@@ -3,7 +3,7 @@
 import sys, time
 from hulp import *
 MATEN = {360: 640, 375: 740, 1280: 800, 1900: 900}
-BUITEN = "[...document.querySelectorAll('#panel button,#panel h2,#panel p')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&!e.closest('.balk,.kies,.opzij')&&(r.right>innerWidth+1||r.left<-1||r.bottom>innerHeight+1||e.scrollWidth>e.clientWidth+1)}).map(e=>e.id||e.textContent)"
+BUITEN = "[...document.querySelectorAll('#panel button,#panel h2,#panel p')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&!e.closest('.balk,.kies,.opzij,.reel,.duimen')&&(r.right>innerWidth+1||r.left<-1||r.bottom>innerHeight+1||e.scrollWidth>e.clientWidth+1)}).map(e=>e.id||e.textContent)"
 goed = fout = 0
 def moet(naam, ok, extra=''):
     global goed, fout
@@ -32,6 +32,13 @@ async def ronde(b, w):
     try: await pg.wait_for_selector('#panel.opzij', timeout=4000); r = await E("(()=>{const r=document.querySelector('#panel').getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})()"); moet('balk niet over de plant', r[2] < x - 20 or r[0] > x + 20); await pg.screenshot(path=f'{UIT}{w}-vasthouden.png'); await pg.mouse.move((r[0] + r[2]) / 2, (r[1] + r[3]) / 2, steps=5)
     except Exception as e: moet('balk gaat opzij', False, str(e)[:80])
     await pg.mouse.up(); await rust(pg); moet('opgeborgen in de inventory', await nr(41) < 0 and await E('T.st.inv.vol.length') == 1); await past('inventory')
+    # radar in de kaart, en het kruisje in de kaart
+    await kies(await nr(51)); await pg.click('#radar'); await rust(pg); moet('radar aan', await pg.is_visible('#kijkuit')); await past('radar'); await pg.click('#kijkuit'); await rust(pg); await pg.click('#sluit'); moet('kruisje sluit de kaart', await E('T.sel') is None)
+    # wat je koopt, en kopen en meteen verkopen geeft nooit winst
+    for s in SOORTEN: await E(f"T.st.los=[];T.st.geld=999999;T.DO.buy('{s}')"); k, v, c = await E(f"[T.st.los[0],T.stekWaarde(T.st.los[0]),T.SOORTEN['{s}'].koop]"); moet(f'{s} kopen', await E('T.st.los.length') == 1 and v < c and k['w'] == (1 if s in ('pilea', 'calathea') else 0) and bool(k.get('kn')) == (s in ('alocasia', 'retic')), [k, v, c])
+    await E('T.acted()')
+    # info op de kaart zelf, en het deel Potten
+    await E("T.open('shop')"); await rust(pg); await pg.click('#info-pothos'); moet('info op de kaart', await pg.is_visible('#kaart-pothos .feit')); await past('shop-info'); await pg.click('#info-pothos'); moet('info weer dicht', not await pg.is_visible('#kaart-pothos .feit')); await pg.click('#duim-zamio'); await pg.wait_for_timeout(300); moet('naar de zamio', await E("document.querySelector('.duimen [aria-current=true]').id") == 'duim-zamio'); await pg.click('#tab-potten'); await pg.click('#duim-glas'); await pg.wait_for_timeout(900); n = await E('T.st.inv.glas'); await pg.click('#koop-glas'); moet('glas gekocht', await E('T.st.inv.glas') == n + 1); await past('shop-potten'); await E('T.dicht()')
     # shop, groeien, opslaan
     await E("T.dicht();T.open('shop')"); await rust(pg); await pg.screenshot(path=f'{UIT}{w}-shop.png'); await E('T.dicht()')
     await E('T.st.run=9000;T.st.t-=9000*1000;T.advance();T.acted()'); await rust(pg); v = await E('JSON.stringify([T.st.pots.map(q=>[q.p,q.glas]),T.st.los,T.st.inv])'); await pg.reload(); await rust(pg); moet('zelfde tuin na opnieuw openen', v == await E('JSON.stringify([T.st.pots.map(q=>[q.p,q.glas]),T.st.los,T.st.inv])'))
