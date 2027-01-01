@@ -40,14 +40,15 @@ class Bouw {
     const k = (o.rol || 0) * 5.8 / W, q = (o.buig || .001) * (nat ? .6 + h1 * 1.1 : 1) / L, f = o.vouw || 0, cup = o.bol || 0, kr = o.rand || 0, rp = (o.golf || 0) * (nat ? 2.2 : STIJL.fijn ? 1.5 : 1), fase = o.fase || 0;
     const spiraal = o.krimp && o.rol > .001 ? this.rolvorm(o, W, nu, nv) : null;
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const v = j / nv, u = (i / nu - .5) * (spiraal && o.snij ? Math.min(1, 1.97 * o.snij(v)) : 1), x = u * W, t = (v - att) * L * (spiraal ? 1 - zacht(o.rol * 1.5) * (1 - zacht((v - att + .02) / .07)) : 1); let x1 = x, z = 0;
+      const v = j / nv, u = (i / nu - .5) * (spiraal && o.snij ? Math.min(1, 1.97 * o.snij(v)) : o.nauw ? Math.min(1, o.nauw(v)) : 1), x = u * W, t = (v - att) * L * (spiraal ? 1 - zacht(o.rol * 1.5) * (1 - zacht((v - att + .02) / .07)) : 1); let x1 = x, z = 0;
       if (spiraal) { const p = spiraal[j][i]; x1 = p[0]; z += p[1]; }
       else if (k > .001) { x1 = Math.sin(x * k) / k; z += (1 - Math.cos(x * k)) / k; }
-      const y1 = Math.sin(q * t) / q; z -= (1 - Math.cos(q * t)) / q;
+      let ye = 0; const y0 = Math.sin(q * t) / q; z -= (1 - Math.cos(q * t)) / q;
       z += f * Math.abs(x) - cup * (x * x + t * t) / L + rp * Math.sin(v * 13 + fase + (u > 0 ? 1.7 : 0)) * u * u * 4 * W;
       if (kr) { const h = Math.atan2(t, x), d = (x * x + t * t) / (L * L) * 4; z += kr * L * d * (.6 * Math.sin(h * 2 + fase * 2) + .4 * Math.sin(h * 3 + fase * 5) + .25 * Math.sin(h * 7 + fase * 3)) - .02 * L * Math.exp(-d * 14); }
+      if (o.vervorm) { const d = o.vervorm(u, v, L, W); x1 += d[0]; ye += d[1]; z += d[2]; }
       if (this.rd) (this.rood = this.rood || new Set()).add(this.p.length / 3);
-      this.p.push(at.x + X.x * x1 + T.x * y1 + N.x * z, at.y + X.y * x1 + T.y * y1 + N.y * z, at.z + X.z * x1 + T.z * y1 + N.z * z);
+      this.p.push(at.x + X.x * x1 + T.x * (y0 + ye) + N.x * z, at.y + X.y * x1 + T.y * (y0 + ye) + N.y * z, at.z + X.z * x1 + T.z * (y0 + ye) + N.z * z);
       const m = .004; this.u.push(vak[0] + vak[2] * mix(m, 1 - m, u + .5), 1 - (vak[1] + vak[2] * mix(m, 1 - m, v))); this.c.push(...(vlek && v > .8 ? meng(tint, [tint[0] * 1.9, tint[1] * .75, tint[2] * .5], zacht((v - .8) * 5)) : tint)); this.w.push(o.gew === undefined ? this.hoogGew(at) : o.gew, Math.hypot(t, x) * .1, fase * 3);
       if (i < nu && j < nv) { const a = b + j * (nu + 1) + i, d = a + nu + 1; this.i.push(a, a + 1, d, a + 1, d + 1, d); }
     }

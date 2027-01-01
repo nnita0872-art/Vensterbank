@@ -15,6 +15,7 @@ soort-zamioculcas
 soort-spathiphyllum
 soort-zenzi
 soort-tradescantia
+soort-loco
 80-bloemen
 81-onder-de-grond
 82-materialen-en-wind
