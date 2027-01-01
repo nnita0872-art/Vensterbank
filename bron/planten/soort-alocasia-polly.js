@@ -10,7 +10,7 @@ const aloTex = () => bladTex([{ vorm: aloVorm,
     L([0, .235, 0, .6, .005, .985], .017); for (const s of [-1, 1]) { L([0, .235, s * .09, .14, s * .175, .03], .014); L([s * .06, .165, s * .16, .13, s * aloRand(.13), .13], .008); aloN.slice(1).forEach((y, i) => L([0, .235 + i * .105, s * aloRand(y) * .5, y - .02 - i * .004, s * aloRand(y) * .985, y], .0105 - i * .0008)); } }
 }], 1, 1024);
 /* alocasia polly: een paar stevige stelen recht uit de knol, het blad hangt eraan met de punt naar beneden */
-const ALO = { knik: 1.3, dikker: .12, N: 6, n0: 1.3, ver: 3.3, klein: .8, stam: 1.8, dik: .95, voet: '#7a5b3c', steel: ['#8fa35c', '#a9bd78'], streep: '#7d6a4c', vlek: .45, st: [.32, .17], schede: 1, vlies: 2.6, pl: [6, 8.6, 11.8, 15, 17.8, 20.2], L: [6.6, 8.2, 10.4, 12.4, 14, 15.2], W: .66, att: .235, el: 62, jong: .5, buig: .5, vouw: .13, golf: .02, vak: () => [0, 0, 1],
+const ALO = { tijd: 9000, knik: 1.3, dikker: .12, N: 6, n0: 1.3, ver: 3.3, klein: .8, stam: 1.8, dik: .95, voet: '#7a5b3c', steel: ['#8fa35c', '#a9bd78'], streep: '#7d6a4c', vlek: .45, st: [.32, .17], schede: 1, vlies: 2.6, pl: [6, 8.6, 11.8, 15, 17.8, 20.2], L: [6.6, 8.2, 10.4, 12.4, 14, 15.2], W: .66, att: .235, el: 62, jong: .5, buig: .5, vouw: .13, golf: .02, vak: () => [0, 0, 1],
   stand: (hd, a, b) => [hd.clone().multiplyScalar(.62).add(V(a * .24 - .12, -.8, .16)), UP.clone().multiplyScalar(.5).addScaledVector(hd, .5).add(V(b * .3 - .15, 0, .72))] };
 /* Nieuwe Polly, naar foto's: een breed schildvormig blad met een zacht geschulpte rand en een lange punt. De twee lobben bovenaan zijn rond, met een smalle inkeping.
    Elke dikke zijnerf loopt met een bocht naar de top van een schulp en komt uit op de lichte rand. Tussen de nerven bolt het blad op. */

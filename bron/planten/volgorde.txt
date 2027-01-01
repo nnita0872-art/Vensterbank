@@ -2,6 +2,7 @@
 02-bladeren-en-stelen
 03-bladeren-uit-elkaar
 04-rozet
+05-bloeien-en-vallen
 soort-epipremnum
 soort-pilea
 soort-monstera
