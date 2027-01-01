@@ -16,6 +16,7 @@ soort-spathiphyllum
 soort-zenzi
 soort-tradescantia
 soort-loco
+soort-orbea
 80-bloemen
 81-onder-de-grond
 82-materialen-en-wind

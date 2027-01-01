@@ -1,5 +1,5 @@
 /* ---------- mesh-bouwer: alle bladeren en stelen van één pot in twee meshes ---------- */
-const STIJL = { licht: 0, fijn: 0, natuur: 0, schoon: 1, rustig: .25, polly: 1, zamio: 1, vel: 1 }, hak = (a, n) => { const x = Math.sin(a * 91.7 + n * 37.1) * 43758.5; return x - Math.floor(x); };
+const STIJL = { licht: 0, fijn: 0, natuur: 0, schoon: 1, rustig: .25, polly: 1, zamio: 1, vel: 1, orbea: 'B' }, hak = (a, n) => { const x = Math.sin(a * 91.7 + n * 37.1) * 43758.5; return x - Math.floor(x); };
 const ROOD = [.6, .07, .055];
 /* Snoeien: tak.cut = [[tot en met welk blad, hoeveel ouder die bladeren zijn dan ze lijken]]. Zo houden de bladeren onder de snede hun maat. */
 const ouder = (tak, i) => (tak.cut || []).reduce((e, c) => e + (i <= c[0] ? c[1] : 0), 0), laatste = tak => (tak.cut || []).reduce((m, c) => Math.max(m, c[0]), -1);
