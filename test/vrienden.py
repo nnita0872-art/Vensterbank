@@ -10,6 +10,8 @@ window.WOLK = { haal: async () => null, zet: async (id, d) => { V.log.push(['zet
   vriend: async (n, id, b) => { V.log.push(['v' + n]); if (n === 'lijst') return V.l; if (n === 'vraag') { V.l.push({ id: b.p_id, mij: true, wie: b.p_naar, status: 'open', hier: false, kijkt: false }); return 'ok'; } if (n === 'ja') V.l.find(x => x.id === b.p_id).status = 'ja'; if (n === 'weg') V.l = V.l.filter(x => x.id !== b.p_id); if (n === 'kijk') return V.dicht ? null : { a: V.a, hier: true, data: b.p_a === V.a ? null : V.tuin }; return 'ok'; } };
 """
 fout = 0
+def zonder(x): # de klokjes voor bloei (bd) en gele bladeren (rt) lopen altijd door
+    return [zonder(y) for y in x] if isinstance(x, list) else {k: zonder(y) for k, y in x.items() if k not in ('bd', 'rt')} if isinstance(x, dict) else x
 def moet(n, ok, x=''):
     global fout; fout += not ok; print('  goed' if ok else '  FOUT', n, '' if ok else x)
 async def ronde(b, w, h):
@@ -26,7 +28,7 @@ async def ronde(b, w, h):
     i = await E('T.st.pots.findIndex(q=>q.p&&q.p.s==="calathea")'); await E(f'T.tap({i})'); await rust(pg); await zie('bezoek-plant'); moet('geen knoppen om iets te doen', await E("[...document.querySelectorAll('#panel button')].map(b=>b.id)") == ['sluit', 'info-calathea'], await E("[...document.querySelectorAll('#panel button')].map(b=>b.id)")); moet('bijnaam is gewone tekst', '<b>Gekke</b>' in await pg.inner_text('#panel')); await pg.click('#sluit')
     # je vriend verzet een pot, zet er een bij en haalt er een weg: dat zie je vanzelf
     await E('()=>{const d=JSON.parse(JSON.stringify(NEP.tuin));d.pots.splice(2,1);d.pots[0].x=32;d.pots.push({c:2,p:{s:"hoya",k:[{id:8100,g:.9,b:0}]},r:0,x:16});NEP.tuin=d;NEP.a=6}'); await pg.wait_for_function('T.st.pots.some(q=>q.p&&q.p.s==="hoya")', timeout=15000); await rust(pg); await zie('bezoek-live'); moet('veranderingen komen live door', sorted((q['p'] or {}).get('s', '') for q in await E('T.st.pots')) == ['', '', 'calathea', 'hoya', 'pilea'] and (w < 600 or await E('T.st.pots.find(q=>q.p&&q.p.s==="calathea").x') == 32)); moet('elke pot staat op zijn plek', await E('T.st.pots.every((q,i)=>Math.abs(T.groepen()[i].o.position.x-q.x)<.1)'))
-    await pg.click('#naarhuis'); await rust(pg); moet('thuis is alles nog hetzelfde', json.loads(thuis)['pots'] == (await E('T.kopie()'))['pots'] and await E('T.st.geld') == 12345); moet('nooit iets van je vriend bewaard', await E("NEP.log.filter(x=>x[0]==='zet').every(x=>x[1]===12345)"), await E('NEP.log')); moet('opgeslagen tuin is van jou', await E("JSON.parse(localStorage.getItem('vensterbank-v1')).geld") == 12345)
+    await pg.click('#naarhuis'); await rust(pg); moet('thuis is alles nog hetzelfde', zonder(json.loads(thuis)['pots']) == zonder((await E('T.kopie()'))['pots']) and await E('T.st.geld') == 12345); moet('nooit iets van je vriend bewaard', await E("NEP.log.filter(x=>x[0]==='zet').every(x=>x[1]===12345)"), await E('NEP.log')); moet('opgeslagen tuin is van jou', await E("JSON.parse(localStorage.getItem('vensterbank-v1')).geld") == 12345)
     # stopt de vriendschap, dan ga je vanzelf naar huis
     await pg.click('#instel'); await pg.click('#vriendenlijst'); await pg.wait_for_timeout(500); await pg.click('[id^=naarvriend]'); await pg.wait_for_function('T.bezoek', timeout=20000); await E('NEP.dicht=1'); await pg.wait_for_function('!T.bezoek', timeout=15000); moet('terug naar huis als het niet meer mag', True)
     # meerdere tegelijk geven en verkopen, en Erbij laat altijd eerst kiezen
