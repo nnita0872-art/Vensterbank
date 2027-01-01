@@ -6,7 +6,7 @@ UIT = REPO + 'test/uit/'; os.makedirs(UIT, exist_ok=True)
 CHROME = next((p for p in (shutil.which(n) for n in ('google-chrome', 'chromium', 'chromium-browser')) if p), None)
 SOORTEN = re.search(r'const TEKEN = \{ ([^}]+) \}', open(REPO + 'planten.js').read()).group(1).replace(' ', '').split(',')
 # geeft de tests toegang tot de binnenkant van het spel; zit niet in het echte spel
-LUIK = "window.T={oudVan,past7:()=>Math.floor((rechtsMax()-linksMin())/16)+1,inGrond,perUur,naar(id){const i=st.pots.findIndex(q=>q.p&&q.p.k.some(k=>k.id===id));if(st.sm&&i>=0){rol=plek(i).y+10;kader();Object.assign(view,doel)}},neem,zet(s,i){sel=i;DO.plant(st.los[0].id);sel=null},get st(){return st},get sel(){return sel},get wijs(){return wijs},get kaart(){return kaart},get hand(){return hand},get inricht(){return inricht},DO,scherm,plek,tap,dicht,open,acted,advance,draw,lees,totaal,waarde,stekWaarde,prik,knipbaar,SOORTEN,groepen:()=>groepen,bezig:()=>Object.keys(doel).some(k=>Math.abs(doel[k]-view[k])>.05)||Math.abs(inzet()-view.i)>.5||groepen.length<st.pots.length||werkt.size>0||groepen.some(g=>!g)||st.pots.some((q,i)=>groepen[i]&&groepen[i].k!==sleutel(q,i))};\n"
+LUIK = "window.T={get bezoek(){return bezoek},kopie,naarHuis,get verk(){return verk},oudVan,past7:()=>Math.floor((rechtsMax()-linksMin())/16)+1,inGrond,perUur,naar(id){const i=st.pots.findIndex(q=>q.p&&q.p.k.some(k=>k.id===id));if(st.sm&&i>=0){rol=plek(i).y+10;kader();Object.assign(view,doel)}},neem,zet(s,i){sel=i;DO.plant(st.los[0].id);sel=null},get st(){return st},get sel(){return sel},get wijs(){return wijs},get kaart(){return kaart},get hand(){return hand},get inricht(){return inricht},DO,scherm,plek,tap,dicht,open,acted,advance,draw,lees,totaal,waarde,stekWaarde,prik,knipbaar,SOORTEN,groepen:()=>groepen,bezig:()=>Object.keys(doel).some(k=>Math.abs(doel[k]-view[k])>.05)||Math.abs(inzet()-view.i)>.5||groepen.length<st.pots.length||werkt.size>0||groepen.some(g=>!g)||st.pots.some((q,i)=>groepen[i]&&groepen[i].k!==sleutel(q,i))};\n"
 
 def git(pad, ref):
     return subprocess.run(['git', '-C', REPO, 'show', f'{ref}:{pad}'], capture_output=True, text=True, check=True).stdout
@@ -27,7 +27,7 @@ def tuin():
 async def browser(p):
     return await p.chromium.launch(executable_path=CHROME, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
 
-async def spel(b, breed=375, hoog=740, st=None):
+async def spel(b, breed=375, hoog=740, st=None, koppel=''):
     """Opent het echte spel (zonder inloggen en zonder internet) en wacht tot alle planten er staan."""
     c = await b.new_context(viewport={'width': breed, 'height': hoog}, reduced_motion='reduce'); pg = await c.new_page(); pg.fouten = []
     pg.on('pageerror', lambda e: pg.fouten.append(str(e)))
@@ -37,7 +37,7 @@ async def spel(b, breed=375, hoog=740, st=None):
         if not u.startswith('http://v.localhost/'): return await r.abort()
         f = u[19:] or 'index.html'
         if f == 'spel.js': return await r.fulfill(body=js, content_type='text/javascript')
-        if f == 'koppeling.js': return await r.fulfill(body='', content_type='text/javascript')
+        if f == 'koppeling.js': return await r.fulfill(body=koppel, content_type='text/javascript')
         await r.fulfill(path=REPO + f) if os.path.exists(REPO + f) else await r.abort()
     await c.route('**/*', geef)
     await pg.add_init_script("if(!localStorage.getItem('vensterbank-v1')){const s=%s;s.t=Date.now();localStorage.setItem('vensterbank-v1',JSON.stringify(s))}" % json.dumps(st or tuin()))

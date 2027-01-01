@@ -51,6 +51,8 @@ if (SPIRITUAL.url && SPIRITUAL.sleutel) {
   const roep = async (naam, body) => { const r = await fetch(TUINEN.url + '/rest/v1/rpc/' + naam, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(9000), headers: { apikey: TUINEN.sleutel, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw Object.assign(new Error('fout'), { status: r.status }); return r.json(); };
   window.WOLK = { haal: async (id, a) => roep('vb_tuin_haal', { p_sleutel: await code(id), p_a: a }), zet: async (id, data, a, basis) => roep('vb_tuin_zet', { p_sleutel: await code(id), p_data: data, p_a: a, p_basis: basis }),
     /* stekken geven en ruilen, zie database/post.sql */
-    post: async (naam, id, body) => roep('vb_post_' + naam, { p_sleutel: await code(id), ...body }) };
+    post: async (naam, id, body) => roep('vb_post_' + naam, { p_sleutel: await code(id), ...body }),
+    /* bij vrienden door het raam kijken, zie database/vrienden.sql */
+    vriend: async (naam, id, body) => roep('vb_vriend_' + naam, { p_sleutel: await code(id), ...body }) };
 }
 }

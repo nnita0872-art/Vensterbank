@@ -39,6 +39,12 @@ Lees alleen wat je nodig hebt: voor één plant zijn `01-gereedschap.js`, `02-bl
 - Hooguit 10 planten per soort in de grond, ook common: `MAX_SOORT`. Wie er al meer heeft, houdt ze.
 - Geld erbij of eraf gaat altijd via `boek(cent, waarvoor)`, dan staat het op het bankafschrift. `st.std` is de standaard leeftijd uit de instellingen, `oudVan(p)` de leeftijd die voor een pot geldt.
 - Wat iemand koopt staat in `koopStek` en `KRIJG`.
+- Losse stekken en planten kies je met een tik, ook meer tegelijk (`keuze`, `uitgekozen()`), om te verkopen, geven of ruilen. In een pot is dat `verk`.
+
+## Vrienden en cadeaus (alleen op de website)
+- `database/vrienden.sql` staat al in de database Plant Collector. Vragen, ja zeggen, kijken en stoppen gaan via `WOLK.vriend`. Het stuurt alleen wat je door het raam ziet, nooit geld of inventory. Komt er een nieuw veld in de tuin dat je in het raam ziet, zet het dan ook in `vb_vriend_kijk` en in `vanVriend()`.
+- Op bezoek staat de tuin van je vriend in `st` en die van jou in `bezoek.st`. Alles wat bewaart, ophaalt of verandert moet dan stoppen: begin nieuwe functies daarvoor met `if (bezoek) return`.
+- `python3 test/vrienden.py` test bezoek, cadeau en meerdere tegelijk kiezen met een nagemaakte database.
 
 ## Live zetten
 1. `git pull` en kijk of een andere chat iets heeft veranderd.
