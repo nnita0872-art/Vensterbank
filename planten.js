@@ -1145,7 +1145,7 @@ function kerWeg(v, x, z, nr, z0, glas) {
   if (v === 1) { /* de boog staat met beide voeten in de aarde; de stengel slingert er losjes omheen en loopt na een rondje gewoon verder */
     const R = 8.6, h1 = -2.62, los = 4.25 * R, staart = []; const boog1 = a => { const s = a / R, h = h1 * kant + s * kant, w = a * .46 + h0 * 6, q = zacht(a / 3), r = R + Math.cos(w) * .62 * q; return V(Math.sin(h) * r + (x * .25) * (1 - q), POT.aarde + 7.1 + Math.cos(h) * r, z * .3 + Math.sin(w) * .62 * q + .2); };
     /* halverwege de andere kant laat hij de boog los en hangt hij ruim voor de pot langs naar beneden */
-    { let p = boog1(los), d = boog1(los).sub(boog1(los - .5)).normalize(); const naar = V(kant * .5, -.75, .55).normalize(); staart.push(p); for (let i = 0; i < 110; i++) { const t = zacht(i / 26); d = d.clone().lerp(i < 40 ? naar : V(kant * .06, -1, .02), .07).normalize(); p = p.clone().addScaledVector(d, .5); staart.push(p); } }
+    { let p = boog1(los), d = boog1(los).sub(boog1(los - .5)).normalize(); const naar = V(kant * .5, -.75, .55).normalize(); staart.push(p); for (let i = 0; i < 110; i++) { const t = zacht(i / 26); d = p.y < 4.5 ? d.clone().lerp(V(kant * .8, .04, .25), .16).normalize() : d.clone().lerp(i < 40 ? naar : V(kant * .06, -1, .02), .07).normalize(); p = p.clone().addScaledVector(d, .5); p.y = Math.max(p.y, .8); staart.push(p); } }
     return a => { if (a <= los) return boog1(a); const f = klem((a - los) * 2, 0, 109), i = Math.min(108, Math.floor(f)); return staart[i].clone().lerp(staart[i + 1], f - i); }; }
   if (v === 2) { /* om het stokje heen, en voorbij de top buigt hij over naar voren */
     const top = 33, st = .875; return a => { const y = a * st, over = Math.max(0, y - top), q = zacht(a / 2.5), h = h0 * 6.28 + a * .56, r = .78 * q, b = Math.min(2.4, over / 7.5); return V(x + Math.sin(h) * r + kant * 7.5 * (1 - Math.cos(b)) * .8, A + Math.min(y, top) + 7.5 * Math.sin(b) - Math.max(0, over - 18) * .9, z + Math.cos(h) * r + 7.5 * (1 - Math.cos(b)) * .6); }; }
@@ -1502,4 +1502,4 @@ function uitPot(s, t, nr, tot) { const k = houMaat(s, JSON.parse(JSON.stringify(
   if (t.u && (BLOEI[s] && t.g > BLOEI[s][0] || s === 'spat' && t.g > .72)) k.gb = 1; delete k.u; delete k.mo; delete k.pl; return k; }
 window.PLANT = { bloeit, bloemStand, bloeiRonde, levenNr, BLOEI, GROEITIJD, KNOPTIJD, OPENTIJD, BLOEITIJD, VALTIJD, PASSEN, pasNr, pak, uitPak, vakVan, vrijVakje, houMaat, uitPot, HOY, hoyRijp, hoyKnip, omlijn, randMaat, stek, plekken, knip, stukken, dikte, onder, kijkpot, bak, OUD, STIJL, nieuweWind, glas, rankMaat, rankWeg, nodes, Bouw, plant, pot, weg, POT, dobbel, eigen, locoStam, locoHoog, locoBegin };
 })();
-window.PLANT.nr = '02e84b8de0bb';
+window.PLANT.nr = '8a426c0c087e';

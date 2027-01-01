@@ -41,6 +41,13 @@ Lees alleen wat je nodig hebt: voor één plant zijn `01-gereedschap.js`, `02-bl
 - Wat iemand koopt staat in `koopStek` en `KRIJG`.
 - Losse stekken en planten kies je met een tik, ook meer tegelijk (`keuze`, `uitgekozen()`), om te verkopen, geven of ruilen. In een pot is dat `verk`.
 
+## Bloeien, gele bladeren en uitlopen (`05-bloeien-en-vallen.js`)
+- `BLOEI` zegt per soort vanaf welke groei hij bloeit en na hoeveel uur er een nieuwe bloem komt. `bd` per plant telt de seconden op de gewone klok (`bloeiKlok` in `spel.js`), `bloemStand` maakt daar knop, open, verwelkt van. Teken een bloem altijd met `bloemStand`, `verwelk`, `merk` en `laatLos`; dan valt hij ook echt naar beneden (`laatVallen`).
+- Oude bladeren gaan via `sterf` en `vergeel`: 5 minuten growth. `GROEITIJD` daar moet gelijk zijn aan `groei` in `spel.js`.
+- Knippen zet een 1 achter de snede in `cut`: dan komt de nieuwe scheut uit de node (`sneden`, `scheut`, `stomp` in 02). Oude sneden zonder 1 blijven zoals ze waren.
+- Staat er een plant naast (`vol` bij de buren), dan draait `schik()` bladeren naar voren.
+- `tot` in `SOORTEN` is een eigen maximum per soort (orbea 12), anders geldt `MAX_SOORT`.
+
 ## Vrienden en cadeaus (alleen op de website)
 - `database/vrienden.sql` staat al in de database Plant Collector. Vragen, ja zeggen, kijken en stoppen gaan via `WOLK.vriend`. Het stuurt alleen wat je door het raam ziet, nooit geld of inventory. Komt er een nieuw veld in de tuin dat je in het raam ziet, zet het dan ook in `vb_vriend_kijk` en in `vanVriend()`.
 - Op bezoek staat de tuin van je vriend in `st` en die van jou in `bezoek.st`. Alles wat bewaart, ophaalt of verandert moet dan stoppen: begin nieuwe functies daarvoor met `if (bezoek) return`.
