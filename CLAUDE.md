@@ -36,7 +36,8 @@ Lees alleen wat je nodig hebt: voor één plant zijn `01-gereedschap.js`, `02-bl
 - Een blad mag tijdens het groeien nooit springen: `schik()` laat het per stapje hooguit een haarbreedte verschuiven. Alleen na het neerzetten van een pot zoekt hij één keer een nieuwe plek (`nieuwePlek`).
 - `rekenaar.js` rekent planten uit in de achtergrond met dezelfde `planten.js`. Gebruik in `reken()` en alles wat daaronder valt dus geen `document`.
 - Shopplaatjes staan in `fotos/`, gemaakt met `test/fotos.py`. Het spel tekent ze niet zelf.
-- Hooguit 12 planten per soort in de grond, behalve common: `MAX_SOORT`.
+- Hooguit 10 planten per soort in de grond, ook common: `MAX_SOORT`. Wie er al meer heeft, houdt ze.
+- Geld erbij of eraf gaat altijd via `boek(cent, waarvoor)`, dan staat het op het bankafschrift. `st.std` is de standaard leeftijd uit de instellingen, `oudVan(p)` de leeftijd die voor een pot geldt.
 - Wat iemand koopt staat in `koopStek` en `KRIJG`.
 
 ## Live zetten
