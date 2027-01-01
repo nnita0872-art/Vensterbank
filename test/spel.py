@@ -37,10 +37,12 @@ async def ronde(b, w):
     # wat je koopt, en kopen en meteen verkopen geeft nooit winst
     for s in SOORTEN: await E(f"T.st.los=[];T.st.geld=999999;T.DO.buy('{s}')"); k, v, c = await E(f"[T.st.los[0],T.stekWaarde(T.st.los[0]),T.SOORTEN['{s}'].koop]"); moet(f'{s} kopen', await E('T.st.los.length') == 1 and v < c and k['w'] == (1 if s in ('pilea', 'calathea') else 0) and bool(k.get('kn')) == (s in ('alocasia', 'retic')), [k, v, c])
     await E('T.acted()')
+    # hooguit 12 van een soort in de grond, common telt niet mee; stekken in water mogen altijd
+    r = await E("(()=>{const o=JSON.stringify(T.st),t=[];for(const [s,id] of [['monstera',9000],['pilea',9100]]){for(const q of T.st.pots)if(!q.t)q.p=null;const P=T.st.pots.filter(q=>!q.t);for(let i=0;i<4;i++)P[i].p={s,k:[0,1,2].map(j=>({id:id+i*3+j,g:.3,b:0}))};T.st.los=[{id:id+50,s,g:.3,w:1}];const leeg=T.st.pots.findIndex(q=>!q.t&&!q.p);T.DO.naar?0:0;T.zet(s,leeg);t.push(T.inGrond(s))}T.neem(JSON.parse(o));return t})()"); moet('hooguit 12 in de grond', r == [12, 13], r); await rust(pg)
     # info op de kaart zelf, en het deel Potten
     await E("T.open('shop')"); await rust(pg); await pg.click('#info-pothos'); moet('info op de kaart', await pg.is_visible('#kaart-pothos .feit')); await past('shop-info'); await pg.click('#info-pothos'); moet('info weer dicht', not await pg.is_visible('#kaart-pothos .feit')); await pg.click('#duim-zamio'); await pg.wait_for_timeout(300); moet('naar de zamio', await E("document.querySelector('.duimen [aria-current=true]').id") == 'duim-zamio'); await pg.click('#tab-potten'); await pg.click('#duim-glas'); await pg.wait_for_timeout(900); n = await E('T.st.inv.glas'); await pg.click('#koop-glas'); moet('glas gekocht', await E('T.st.inv.glas') == n + 1); await past('shop-potten'); await E('T.dicht()')
     # shop, groeien, opslaan
-    await E("T.dicht();T.open('shop')"); await rust(pg); await pg.screenshot(path=f'{UIT}{w}-shop.png'); await E('T.dicht()')
+    await E("T.dicht();T.open('shop')"); await rust(pg); await pg.screenshot(path=f'{UIT}{w}-shop.png'); moet('shopfotos geladen', await E("[...document.querySelectorAll('.reel img,.duimen img')].every(i=>i.naturalWidth>0)")); await E('T.dicht()')
     await E('T.st.run=9000;T.st.t-=9000*1000;T.advance();T.acted()'); await rust(pg); v = await E('JSON.stringify([T.st.pots.map(q=>[q.p,q.glas]),T.st.los,T.st.inv])'); await pg.reload(); await rust(pg); moet('zelfde tuin na opnieuw openen', v == await E('JSON.stringify([T.st.pots.map(q=>[q.p,q.glas]),T.st.los,T.st.inv])'))
     moet('geen foutmeldingen', not pg.fouten, pg.fouten[:3]); await pg.context.close()
 async def main():

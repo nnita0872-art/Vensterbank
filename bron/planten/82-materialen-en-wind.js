@@ -18,12 +18,13 @@ function schorsTex() {
 let M;
 /* wind: elk punt beweegt mee met zijn gewicht; bladeren wiebelen ook om hun eigen steel */
 const windCode = `
-attribute vec3 aW; uniform vec3 uZ; uniform vec3 uZ2; uniform float uF; uniform float uT;`, windDoe = `#include <begin_vertex>
+attribute vec3 aW; uniform vec3 uZ; uniform vec3 uZ2; uniform float uF; uniform float uT; attribute vec3 aOud; uniform float uM;`, windDoe = `#include <begin_vertex>
+transformed += aOud * uM;
 float gw = aW.x; vec3 zz = mix(uZ, uZ2, clamp(gw, 0., 1.)) * (1. + .12 * sin(position.x * .11 + position.z * .16 + uT * 1.3)); transformed += vec3(zz.x, zz.y - dot(zz.xz, zz.xz) * gw * .012, zz.z) * gw;
 transformed += objectNormal * aW.y * uF * (sin(uT * (5.2 + fract(aW.z) * 2.4) + aW.z * 6.3) + .4 * sin(uT * 9.1 + aW.z * 3.));`;
 function metWind(naam, w) { const m = materialen()[naam]; if (!w) return m; if (w.mats[naam]) return w.mats[naam]; const k = w.mats[naam] = m.clone(), basis = m.onBeforeCompile;
   k.onBeforeCompile = s => { if (naam !== 'stengel') basis(s); Object.assign(s.uniforms, w.u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + windCode).replace('#include <begin_vertex>', windDoe); }; k.customProgramCacheKey = () => 'wind-' + naam; return k; }
-const nieuweWind = () => ({ mats: {}, u: { uZ: { value: V(0, 0, 0) }, uZ2: { value: V(0, 0, 0) }, uF: { value: 0 }, uT: { value: 0 } } });
+const nieuweWind = () => ({ mats: {}, u: { uZ: { value: V(0, 0, 0) }, uZ2: { value: V(0, 0, 0) }, uF: { value: 0 }, uT: { value: 0 }, uM: { value: 0 } } });
 function materialen() {
   if (M) return M;
   const blad = (t, ruw, kl = [.56, .66, .56], onder = ['.17,.27,.10', .55], dik = .08) => { const m = new T3[STIJL.fijn ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial']({ ...t, ...(STIJL.fijn ? { clearcoat: .45, clearcoatRoughness: .32 } : {}), vertexColors: true, side: T3.DoubleSide, alphaTest: .45, alphaToCoverage: true, color: new T3.Color(...kl), roughness: ruw, bumpScale: STIJL.fijn ? 1.8 : 1, envMapIntensity: STIJL.fijn ? .5 : .35 });

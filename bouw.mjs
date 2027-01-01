@@ -14,7 +14,10 @@ for (const f of ['planten.js', 'spel.js', 'koppeling.js']) execFileSync(process.
 console.log('planten.js gemaakt uit', volgorde.length, 'bestanden');
 if (process.argv[2] === 'live') {
   const nr = Math.max(...[...lees('index.html').matchAll(/js\?v=(\d+)/g)].map(m => +m[1])); const html = lees('index.html').replace(/(js\?v=)\d+/g, '$1' + (nr + 1)); fs.writeFileSync('index.html', html);
-  fs.mkdirSync('.claude-spel', { recursive: true }); for (const f of ['planten.js', 'spel.js']) fs.copyFileSync(f, '.claude-spel/' + f);
+  /* zijn de planten veranderd, maak dan nieuwe shopplaatjes */
+  const nu = som(uit + lees('spel.js').match(/const BEELD = .*/)[0]), oud = fs.existsSync('fotos/.nr') ? lees('fotos/.nr') : ''; if (nu !== oud) { execFileSync('python3', ['test/fotos.py'], { stdio: 'inherit' }); fs.writeFileSync('fotos/.nr', nu); }
+  fs.rmSync('.claude-spel', { recursive: true, force: true }); fs.mkdirSync('.claude-spel/fotos', { recursive: true }); for (const f of fs.readdirSync('fotos').filter(f => f.endsWith('.webp'))) fs.copyFileSync('fotos/' + f, '.claude-spel/fotos/' + f);
+  for (const f of ['planten.js', 'spel.js', 'rekenaar.js']) fs.copyFileSync(f, '.claude-spel/' + f);
   /* het spel in Claude heeft een eigen kop; alles vanaf het lettertype is gelijk aan de website */
   fs.writeFileSync('.claude-spel/index.html', lees('bron/kop-claude.html').trimEnd() + '\n' + html.slice(html.indexOf('<link rel="preload" href="outfit')).replace(/\?v=\d+/g, ''));
   console.log('versie', nr + 1, '- klaar voor de repo en voor het spel in Claude (.claude-spel/)');

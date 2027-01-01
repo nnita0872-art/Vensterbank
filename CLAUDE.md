@@ -28,9 +28,13 @@ Lees alleen wat je nodig hebt: voor één plant zijn `01-gereedschap.js`, `02-bl
 - `schik()` (03) houdt bladeren los van elkaar, van stengels (`STIJL.schoon`) en van buren. Dat is het zwaarste rekenwerk. Het spel bewaart de uitkomst (`PASSEN`) in de browser, zodat openen snel gaat.
 - `python3 test/door.py <soort>` telt hoe vaak een blad nog door een steel of blad gaat. Maak dat getal nooit hoger.
 - Bij slepen en zwaaien (`zwaait` in `spel.js`) staan wolken en matglas stil en mag het beeld even grover. Dat hoort zo.
+- Een blad mag tijdens het groeien nooit springen: `schik()` laat het per stapje hooguit een haarbreedte verschuiven. Alleen na het neerzetten van een pot zoekt hij één keer een nieuwe plek (`nieuwePlek`).
+- `rekenaar.js` rekent planten uit in de achtergrond met dezelfde `planten.js`. Gebruik in `reken()` en alles wat daaronder valt dus geen `document`.
+- Shopplaatjes staan in `fotos/`, gemaakt met `test/fotos.py`. Het spel tekent ze niet zelf.
+- Hooguit 12 planten per soort in de grond, behalve common: `MAX_SOORT`.
 - Wat iemand koopt staat in `koopStek` en `KRIJG`.
 
 ## Live zetten
 1. `git pull` en kijk of een andere chat iets heeft veranderd.
 2. `node bouw.mjs live`: maakt `planten.js`, verhoogt `?v=` en zet de bestanden voor het spel in Claude klaar in `.claude-spel/`.
-3. Commit en push naar `main`, en publiceer `index.html`, `spel.js` en `planten.js` uit `.claude-spel/` naar het spel in Claude.
+3. Commit en push naar `main`, en publiceer alles uit `.claude-spel/` naar het spel in Claude: `index.html`, `spel.js`, `planten.js`, `rekenaar.js`, en de map `fotos` als die is veranderd.

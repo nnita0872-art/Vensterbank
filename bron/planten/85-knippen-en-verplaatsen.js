@@ -16,10 +16,10 @@ function knip(s, t, m, tot = 1) {
   const N = po ? rankMaat(t).N - .9 : 0, bij = (n, f) => po ? (n - f) / N : (n - f - .1) / 7, g = uitF(t) ? bij(nieuw, F) : po ? (nieuw - 1.35) / N : (nieuw - 1.5) / 5.6;
   return { rest: { g, cut }, stek: { g: Math.max(.002, bij(n0, m + 1)), z: zaad(t), f: m + 1, ...(t.cut ? { cut: t.cut } : {}), ...(t.v ? { v: t.v } : {}), ...(po ? {} : { ni: Math.max(F + nodes(s, t), Math.ceil(n0 + .8)), dk: t.dk && m + 1 < t.ni ? t.dk : Math.min(3, tot) }) }, n: k };
 }
-/* Wat je afknipt in één keer in losse stekken delen: een coleus per node, een pilea per 4 nodes. Van onder naar boven. */
-const STUK = { coleus: 1, pilea: 4 };
-const stukken = (s, t, m, tot) => { const k = STUK[s], uit = []; let q = knip(s, t, m, tot).stek; if (!k) return [q]; if (q.ws) { let n = Math.floor(pileaN(t) + 1e-6) - m - 1; while (n >= 8) { uit.push({ ...q, ws: 4 }); n -= 4; } uit.push({ ...q, ws: n }); return uit; }
-  while (nodes(s, q) >= 2 * k) { const f = q.f + k - 1, r = knip(s, q, f, tot), laag = { ...q, ...r.rest }; uit.push(s === 'pilea' && pileaBladeren(laag, q.f, f + 1) < 2 ? { g: .06, ws: 4, kn: 1 } : laag); if (r.stek.ws) { uit.push(r.stek); return uit; } q = { ...q, ...r.stek }; } uit.push(q); return uit; };
+/* Wat je afknipt in één keer in losse stekken delen: een coleus per node, een pilea per 8 nodes. Van onder naar boven. */
+const STUK = { coleus: 1, pilea: 8 };
+const stukken = (s, t, m, tot) => { const k = STUK[s], uit = []; let q = knip(s, t, m, tot).stek; if (!k) return [q]; if (q.ws) { let n = Math.floor(pileaN(t) + 1e-6) - m - 1; while (n >= 16) { uit.push({ ...q, ws: 8 }); n -= 8; } uit.push({ ...q, ws: Math.min(8, n) }); return uit; }
+  while (nodes(s, q) >= 2 * k) { const f = q.f + k - 1, r = knip(s, q, f, tot), laag = { ...q, ...r.rest }; uit.push(s === 'pilea' && pileaBladeren(laag, q.f, f + 1) < 2 ? { g: .06, ws: 8, kn: 1 } : laag); if (r.stek.ws) { uit.push(r.stek); return uit; } q = { ...q, ...r.stek }; } uit.push(q); return uit; };
 /* van dichtbij krijgen bladeren hun dikte, van ver weg is dat niet te zien en kost het alleen batterij */
 const dikte = (o, aan) => o.traverse(m => { if (m.geometry && m.geometry.attributes.aLaag && m.material.alphaMap) m.geometry.instanceCount = aan ? 5 : 1; });
 const weg = g => g.traverse(o => { const vast = [glasDelen, bakDelen].flatMap(d => d ? [d.wand, d.water, d.rand] : []).concat(kijkDelen ? kijkDelen.in : []); if (o.geometry && !vast.includes(o.geometry) && o.geometry !== potGeo && o.geometry !== aardeGeo && o.geometry !== schaduwGeo) o.geometry.dispose(); });
@@ -30,5 +30,5 @@ function houMaat(s, t, tot) { const d = Math.min(3, tot); if (s === 'coleus' && 
 function uitPot(s, t, nr, tot) { const k = houMaat(s, JSON.parse(JSON.stringify(t)), tot), c = { calathea: CALA, alocasia: ALO, retic: RET }[s];
   if (c || s === 'pilea') { const g = c ? t.g : pileaMaatG(t), oud = t.kl !== undefined || t.ma; k.nk = oud ? t.nk || 0 : nr; k.ma = [+(c ? maatBasis(t, nr, g, 1, c.klein) : maatBasis(t, nr, g, 1.04, .94)).toFixed(4), +g.toFixed(4), t.u || (t.ma ? t.ma[2] : t.kl !== undefined) ? 1 : 0]; delete k.kl; } else if (s === 'pothos' || HOY[s]) k.pv = nr;
   if (t.u && BLOEI[s] && t.g > BLOEI[s][0]) k.gb = 1; delete k.u; delete k.mo; delete k.pl; return k; }
-window.PLANT = { PASSEN, vakVan, vrijVakje, houMaat, uitPot, HOY, hoyRijp, hoyKnip, omlijn, randMaat, stek, plekken, knip, stukken, dikte, onder, kijkpot, bak, OUD, STIJL, nieuweWind, glas, rankMaat, rankWeg, nodes, Bouw, plant, pot, weg, POT, dobbel, eigen };
+window.PLANT = { PASSEN, pasNr, pak, uitPak, vakVan, vrijVakje, houMaat, uitPot, HOY, hoyRijp, hoyKnip, omlijn, randMaat, stek, plekken, knip, stukken, dikte, onder, kijkpot, bak, OUD, STIJL, nieuweWind, glas, rankMaat, rankWeg, nodes, Bouw, plant, pot, weg, POT, dobbel, eigen };
 })();
