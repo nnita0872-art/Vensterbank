@@ -1,5 +1,5 @@
 /* ---------- mesh-bouwer: alle bladeren en stelen van één pot in twee meshes ---------- */
-const STIJL = { licht: 0, fijn: 0, natuur: 0, schoon: 1, rustig: .25, polly: 1, zamio: 1, vel: 0 }, hak = (a, n) => { const x = Math.sin(a * 91.7 + n * 37.1) * 43758.5; return x - Math.floor(x); };
+const STIJL = { licht: 0, fijn: 0, natuur: 0, schoon: 1, rustig: .25, polly: 1, zamio: 1, vel: 1 }, hak = (a, n) => { const x = Math.sin(a * 91.7 + n * 37.1) * 43758.5; return x - Math.floor(x); };
 const ROOD = [.6, .07, .055];
 /* Snoeien: tak.cut = [[tot en met welk blad, hoeveel ouder die bladeren zijn dan ze lijken]]. Zo houden de bladeren onder de snede hun maat. */
 const ouder = (tak, i) => (tak.cut || []).reduce((e, c) => e + (i <= c[0] ? c[1] : 0), 0), laatste = tak => (tak.cut || []).reduce((m, c) => Math.max(m, c[0]), -1);
@@ -94,7 +94,7 @@ class Bouw {
   }
   /* een stam met een eigen stukje textuur uit de bladplaat (vak). S = de mesh van de stelen, die onthoudt alleen waar hij staat. Om de per cm spiegelt de textuur, zodat hij doorloopt */
   schors(S, pt, straal, kleur, m, vak, ys, per) {
-    if (S.droog) return S.huid(pt, straal, kleur, m); if (this.lijst) return; if (!S.begin) S.begin = pt[0].clone(); (this.delen = this.delen || []).push(this.p.length / 3); const b = this.p.length / 3, n = pt.length;
+    if (S.droog) return S.huid(pt, straal, kleur, m); if (this.lijst) return; if (!S.begin) S.begin = pt[0].clone(); (this.hout = this.hout || new Set()).add(this.p.length / 3); (this.delen = this.delen || []).push(this.p.length / 3); const b = this.p.length / 3, n = pt.length;
     for (let j = 0; j < n; j++) { const w = this.hoogGew(pt[j]), q = ys[j] / per, v = Math.abs(q - 2 * Math.round(q / 2)); for (let i = 0; i <= m; i++) { const h = i % m / m * 6.28318, R = straal(j, h), c = this.rd ? [17, .1, .16] : kleur(j, h); if (this.rd) (this.rood = this.rood || new Set()).add(this.p.length / 3); this.p.push(pt[j].x + Math.sin(h) * R, pt[j].y, pt[j].z + Math.cos(h) * R); this.u.push(vak[0] + vak[2] * mix(.004, .996, i / m), 1 - (vak[1] + vak[2] * mix(.004, .996, v))); this.c.push(...c); this.w.push(w, 0, 0); if (i < m && j < n - 1) { const a = b + j * (m + 1) + i, e = a + m + 1; this.i.push(a, a + 1, e, a + 1, e + 1, e); } } }
   }
   /* een droog vliesje dat om de stam zit: onderaan breed, bovenaan gerafeld en een beetje naar buiten gekruld */

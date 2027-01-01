@@ -24,6 +24,11 @@ Lees alleen wat je nodig hebt: voor één plant zijn `01-gereedschap.js`, `02-bl
 2. `82-materialen-en-wind.js` (materiaal), `83-pot-en-plant.js` (`TEKEN`, en `POLVORM` als hij uit de grond komt), `81-onder-de-grond.js` (`WORTELS`, `beginPlek`), `80-bloemen.js` (`BLOEI`), `84-glas-en-bakje.js` (`kleur`, `dik`, `diep`), `85-knippen-en-verplaatsen.js` (`nodes`, `plekken`, `knip`).
 3. `spel.js`: `SOORTEN`, `BEELD`, en `HANGT` als hij hangt.
 
+## Inventory en Loco
+- De inventory is een vlak links of rechts (`metZij`, `invB`, `invKant`, `inzet`). Het raam schuift en krimpt mee. Alles staat los, in twee delen: planten en potten (`spullen`). Neerzetten en opbergen gaat door te slepen, ook naar de doos bovenin. Geen plusjes of minnetjes in het raam.
+- De Alocasia Loco heeft geen leeftijd maar `n` (aantal bladeren ooit) en `bl` (maat per blad in %). `groeiLoco`, `volgendBlad` en `locoWaarde` staan in `spel.js`, het tekenen in `soort-loco.js`. `st.eens` onthoudt dat hij gekocht is, `LOCO_TOT` is de laatste dag in de shop.
+- Elke plank heeft een veelvoud van 16 cm ruimte (`bijRaam`): er past altijd precies een heel aantal potten.
+
 ## Snelheid en bladeren uit elkaar
 - `schik()` (03) houdt bladeren los van elkaar, van stengels (`STIJL.schoon`) en van buren. Dat is het zwaarste rekenwerk. Het spel bewaart de uitkomst (`PASSEN`) in de browser, zodat openen snel gaat.
 - `python3 test/door.py <soort>` telt hoe vaak een blad nog door een steel of blad gaat. Maak dat getal nooit hoger.
