@@ -28,7 +28,7 @@ const rang = s => Object.keys(ZELD).indexOf(SOORTEN[s].zeld), tint = s => `--lic
 const zeldKleur = s => ZELD[SOORTEN[s].zeld][1], zeldTag = s => `<em class="zeld" style="--z:${zeldKleur(s)}">${ZELD[SOORTEN[s].zeld][0]}</em>`;
 const HANGT = { pothos: 1, hoya: 1, calli: 1 }; // deze soorten hangen met ranken naar beneden
 /* hoe hoog een plant met pot wordt bij groei 0, .2, .4 ... 1,6 (cm). Onder een lage plank stopt hij op tijd met groeien */
-const HOOG = { pothos: [18, 20, 21, 21, 22, 22, 22, 22, 22], pilea: [14, 16, 19, 22, 24, 30, 31, 33, 36], monstera: [19, 22, 26, 30, 35, 41, 46, 50, 55], calathea: [19, 19, 22, 26, 26, 27, 31, 31, 31], zamio: [18, 21, 25, 29, 33, 36, 41, 44, 45], alocasia: [19, 21, 24, 27, 31, 33, 35, 37, 38], retic: [19, 22, 25, 29, 34, 36, 37, 40, 40], coleus: [15, 17, 20, 23, 27, 30, 40, 44, 48], hoya: [16, 16, 17, 18, 18, 18, 18, 18, 18], calli: [18, 18, 19, 20, 21, 21, 21, 21, 21] };
+const HOOG = { pothos: [18, 20, 21, 21, 22, 22, 22, 22, 22], pilea: [14, 16, 19, 22, 24, 30, 31, 33, 36], monstera: [22, 28, 32, 38, 45, 52, 58, 63, 70], calathea: [19, 19, 22, 26, 26, 27, 31, 31, 31], zamio: [18, 25, 29, 37, 43, 51, 55, 58, 63], alocasia: [22, 25, 29, 32, 37, 39, 41, 44, 45], retic: [19, 22, 25, 29, 34, 36, 37, 40, 40], coleus: [15, 17, 20, 23, 27, 30, 40, 44, 48], hoya: [16, 16, 17, 18, 18, 18, 18, 18, 18], calli: [18, 18, 19, 20, 21, 21, 21, 21, 21] };
 const hoogBij = (s, g) => { const h = HOOG[s], i = Math.min(7, Math.floor(g * 5)), f = Math.min(1, g * 5 - i); return h[i] + (h[i + 1] - h[i]) * f; };
 /* verkopen: een koper komt pas na een tijdje (gewone klok, in minuten: minstens, hooguit) */
 const KOPER = { plant: [3, 12], stek: [1, 5] };
@@ -48,7 +48,7 @@ const UITLEG = {
 /* wat je krijgt als je deze soort koopt */
 const KRIJG = { pothos: 'Een stek met 1 node', pilea: 'Een uitloper met wortels', monstera: 'Een stek met 1 node', calathea: 'Een heel klein plantje', zamio: 'Een bladstek met 2 tot 4 blaadjes', alocasia: 'Een knolletje', retic: 'Een knolletje', coleus: 'Een stek met 1 node', hoya: 'Een stek met 1 node', calli: 'Een stek met 1 node' };
 /* hoe groot de plaatjes in de shop en de keuzelijst zijn: [grote plant, jonge plant, stek] in cm */
-const BEELD = { pothos: [47, 26, 24], pilea: [34, 26, 21], monstera: [50, 30, 27], calathea: [40, 28, 23], zamio: [44, 34, 25], alocasia: [44, 30, 24], coleus: [40, 26, 22], hoya: [47, 26, 22], calli: [52, 28, 24], retic: [44, 30, 24] };
+const BEELD = { pothos: [47, 26, 24], pilea: [34, 26, 21], monstera: [64, 38, 34], calathea: [40, 28, 23], zamio: [58, 36, 25], alocasia: [48, 32, 24], coleus: [40, 26, 22], hoya: [47, 26, 22], calli: [52, 28, 24], retic: [44, 30, 24] };
 const MUUR = '#3f5e4a', HOUT = '#553828'; // donkergroene muur, donkerbruin raam
 const TOKEN = 300;            // de schuif van de timer gaat in stapjes van 5 minuten
 const TAAK = .25;             // 4 minuten taken = 1 minuut growth, dus 1 uur taken = 15 min growth
@@ -76,7 +76,7 @@ const uitbreidPrijs = n => n === 0 ? 2000 : 5000 * n; // €20, €50, €100, �
 const $ = i => document.getElementById(i), KEY = 'vensterbank-v1';
 const now = () => Date.now(), P = window.PLANT;
 /* het raam groeit mee met de hoogste plank. Boven hangplanten mag het wat lager: die komen maar net boven hun pot uit */
-const RAAM_MAX = 150, raamMin = () => Math.max(56, ...rijen().map(r => st.h[r] + Math.max(16, ...st.pots.filter(q => q.r === r).map(q => Math.ceil(hoogVan(q) + (q.p && HANGT[q.p.s] ? -2 : 4)))))), raamTop = () => st.sm ? Math.max(raamMin(), vulTop(), ...st.h.map(h => (h || 0) + 46)) : st.raam ? Math.max(st.raam, raamMin()) : Math.max(97, ...st.h.map(h => h + 47)), onderRuim = () => st.pots.some(q => q.r === 1 && q.p && HANGT[q.p.s]) ? 15 : st.sm ? 4.5 : 6, beeldH = () => raamTop() + onderRuim(); // onder het raam blijft alleen ruimte over als daar ranken hangen
+const RAAM_MAX = 150, raamMin = () => Math.max(56, ...rijen().map(r => st.h[r] + Math.max(16, ...st.pots.filter(q => q.r === r).map(q => Math.ceil(hoogVan(q) + (q.p && HANGT[q.p.s] ? -2 : 4)))))), raamTop = () => st.sm ? Math.max(raamMin(), vulTop(), ...st.h.map(h => (h || 0) + 46)) : st.raam ? Math.max(st.raam, raamMin()) : Math.max(97, raamMin(), ...st.h.map(h => h + 47)), onderRuim = () => st.pots.some(q => q.r === 1 && q.p && HANGT[q.p.s]) ? 15 : st.sm ? 4.5 : 6, beeldH = () => raamTop() + onderRuim(); // onder het raam blijft alleen ruimte over als daar ranken hangen
 let kijk = false; // corm radar aan
 let wijs = null;  // de stek die je hebt aangetikt en die rood oplicht
 let snij = null;  // knippen: {keus: {id, m}} = welk stuk rood is, k = beeld staat goed
@@ -163,12 +163,12 @@ function rolPlek(g) { if (!inricht || hand === rolHand || (sleep && sleep.pot) |
 /* ===== Groeien: alleen zolang de timer loopt, ook als het spel dicht is ===== */
 /* hoe groot een plant mag worden: 1 = aanbevolen, tot 1,6 = oud. Boven 1 groeit hij half zo snel */
 const grens = p => Math.min(p.oud || 1, p.top || 9);
-const rijen = () => st.sm ? st.h.map((_, r) => r).filter(r => r === 1 || st.h[r]) : [0, 1, 2].filter(r => r === 1 || st.h[r]), ruimte = r => { const h = st.h[r], b = rijen().map(x => st.h[x]).filter(x => x > h + 1); return b.length ? Math.min(...b) - 1.9 - h : 62; };
+const rijen = () => st.sm ? st.h.map((_, r) => r).filter(r => r === 1 || st.h[r]) : [0, 1, 2].filter(r => r === 1 || st.h[r]), ruimte = r => { const h = st.h[r], b = rijen().map(x => st.h[x]).filter(x => x > h + 1); return b.length ? Math.min(...b) - 1.9 - h : 72; };
 /* de grootste maat die onder de plank erboven past */
 const topBij = (s, cm) => { for (let g = P.OUD; g > .1; g -= .02) if (hoogBij(s, g) <= cm) return g; return .1; };
 /* een geknipte stek heeft meteen grote bladeren en is dus hoger dan een jong plantje van dezelfde groei */
-const hoogK = (s, k) => k.f === undefined ? hoogBij(s, k.g) : s === 'zamio' ? Math.max(hoogBij(s, k.g), 15.5 + Math.min(k.f, 7) * 2.35) : hoogBij(s, Math.min(P.OUD, k.g + (s === 'monstera' ? .3 : .1)));
-const hoogVan = q => q.p ? Math.max(...q.p.k.map(k => hoogK(q.p.s, k))) : q.glas ? 19 : 11;
+const hoogK = (s, k) => k.f === undefined ? hoogBij(s, k.g) : s === 'zamio' ? Math.max(hoogBij(s, k.g), 25 + Math.min(k.f, 8) * 2.8) : hoogBij(s, Math.min(P.OUD, k.g + (s === 'monstera' ? .36 : .1)));
+const hoogVan = q => q.p ? Math.max(...q.p.k.map(k => hoogK(q.p.s, k))) : q.glas ? Math.max(19, ...q.glas.k.filter(k => k.f !== undefined && (q.glas.s === 'monstera' || q.glas.s === 'zamio')).map(k => hoogK(q.glas.s, k) - 1)) : 11;
 /* geld voor alles waar inmiddels een koper voor is */
 const wacht = soort => now() + (KOPER[soort][0] + Math.random() * (KOPER[soort][1] - KOPER[soort][0])) * 60000;
 function kopers() { let m = 0, n = 0, naam = ''; for (const q of st.pots) if (q.p && q.p.v && q.p.v <= st.t) { m += q.p.m; n++; naam = heet(q.p); if (st.pots[sel] === q) { sel = null; kijk = false; snij = null; kaart = null; } q.p = null; }
@@ -334,7 +334,7 @@ function zetKop() { if (!R || (sel != null && !moving)) return; const e = docume
 function maat() { boven = document.querySelector('header').offsetHeight + (st && st.sm ? 14 : 18); const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; vlot.k = 1; R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.setSize(w, h, false); cam.aspect = w / h; camera(); }
 /* onderste kaart en bovenbalk nemen ruimte in: het beeld schuift mee zodat de planten vrij blijven */
 const kaartHoog = () => zij ? zij.ph : !$('panel').hidden ? $('panel').offsetHeight + 12 : 0;
-function kader() { const lk = [sel, !!snij, kijk].join(); if (lk !== loep.k) { loep.k = lk; if (loep.z > 1) loep.uit = true; } const z = sel != null && !moving; if (z) { const l = plek(sel); if (snij) { snijKader(); return; } if (kijk) { doel = { x: l.x, y: l.y + 6.5, h: 25, w: 21, o: 0, s: 120 }; vuil = true; return; } const q = st.pots[sel].p, ex = q ? Math.max(0, ...q.k.map(k => k.g - 1)) * 34 : 0; doel = { x: l.x, y: l.y + 9 + (q && (HANGT[q.s]) ? -ex * .3 : ex * .35), h: 54 + ex, w: 50 + ex * .5, o: 0, s: Math.max(160, kaartHoog() + 14) }; }
+function kader() { const lk = [sel, !!snij, kijk].join(); if (lk !== loep.k) { loep.k = lk; if (loep.z > 1) loep.uit = true; } const z = sel != null && !moving; if (z) { const l = plek(sel); if (snij) { snijKader(); return; } if (kijk) { doel = { x: l.x, y: l.y + 6.5, h: 25, w: 21, o: 0, s: 120 }; vuil = true; return; } const q = st.pots[sel].p, ex = q ? Math.max(0, ...q.k.map(k => k.g - 1)) * 34 : 0; const H = q && !HANGT[q.s] ? hoogVan(st.pots[sel]) : 0; /* een hoge plant past er van pot tot top in */ doel = { x: l.x, y: l.y + Math.max(9 + (q && (HANGT[q.s]) ? -ex * .3 : ex * .35), (H - 5) / 2), h: Math.max(54 + ex, H + 11), w: 50 + ex * .5 + (q && q.s === 'monstera' ? 8 : 0), o: 0, s: Math.max(160, kaartHoog() + 14) }; }
   else if (st.sm) { if (!inricht) rolHand = null; const g = rolGrens(); rolPlek(g); rol = Math.max(g.a, Math.min(g.b, rol)); doel = { x: 0, y: rol - boven / 2 / g.m, h: 1, w: smBreed(), o: 0, s: 0 }; }
   else { const half = 58, L = rand(-1), Rr = rand(1); klemPan(); doel = { x: Rr - L <= half * 2 ? (L + Rr) / 2 : pan, y: beeldH() / 2 - onderRuim(), h: beeldH(), w: half * 2, o: 0, s: kaart === 'shop' || (kaart === 'info' && infoVan === 'shop') ? 0 : kaartHoog() }; } zetKop(); vuil = true; }
 /* bij het knippen: nog dichterbij, en slepen om langs de plant te schuiven */
@@ -765,7 +765,7 @@ function draw(force) {
   { const n = st.los.filter(k => !k.d).length; $('stekkent').hidden = !n; zet('stekkent', `${n}`); $('stekken').setAttribute('aria-label', n ? `Inventory, ${n} ${n > 1 ? 'stekken' : 'stek'}` : 'Inventory'); document.body.classList.toggle('plant', sel != null && !moving); } { const n = postIn().length; $('post').hidden = !n || inricht || sel != null || !!kaart || moving; zet('postt', `${n}`); $('post').setAttribute('aria-label', `${n} ${n > 1 ? 'pakjes' : 'pakje'} voor jou`); } panel(force); balken(); }
 function acted() {
   if (!st.pots.some(q => q.p || q.glas) && !st.los.length && !st.inv.vol.length && !(st.markt || []).length && !Object.values(st.jong).some(Boolean) && st.geld < Math.min(...Object.values(SOORTEN).map(o => o.koop))) { st.los.push({ ...nieuw(STEK_START), s: 'pothos', w: 1 }); toast('Je krijgt een stekje van de buren'); }
-  st.a = now(); draw(true); kader(); vuil = true; save(); }
+  if (R && !sleep && !til) planksVrij(); st.a = now(); draw(true); kader(); vuil = true; save(); }
 
 /* ===== Knoppen ===== */
 const nieuw = g => ({ id: st.n++, g, b: 0 });
@@ -919,14 +919,16 @@ const kopie = () => { const d = JSON.parse(JSON.stringify(st)), u = sleep && sle
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(kopie())); } catch (e) {} if (synced) { clearTimeout(timer); timer = setTimeout(push, 1200); } if (window.WOLK) { clearTimeout(wolkT); wolkT = setTimeout(wolkSync, 2500); } }
 async function push() { if (busy) { again = true; return; } busy = true; try { await ref.set(kopie()); } catch (e) {} busy = false; if (again) { again = false; push(); } }
+/* is een plant door een update hoger geworden dan de ruimte onder de plank, dan schuift de plank vanzelf omhoog */
+function planksVrij() { for (const r of rijen().sort((a, b) => st.h[a] - st.h[b])) { const h = Math.max(0, ...st.pots.filter(q => q.r === r).map(hoogVan)); if (h > ruimte(r)) maakRuimte(r, h); } }
 function herbouw() { groepen.forEach(g => { if (g) { P.weg(g.o); scene.remove(g.o); } }); groepen = []; if (R) bouwRaam(); }
-function neem(d) { if (trek && trek.aan) trekLos({ pointerId: trek.id, clientX: 0, clientY: 0 }, true); kijk = false; snij = null; st = d; pasVorm(); inricht = false; hand = null; recht(); sel = null; moving = false; kaart = null; herbouw(); advance(); draw(true); kader(); vuil = true; }
+function neem(d) { if (trek && trek.aan) trekLos({ pointerId: trek.id, clientX: 0, clientY: 0 }, true); kijk = false; snij = null; st = d; pasVorm(); inricht = false; hand = null; recht(); sel = null; moving = false; kaart = null; herbouw(); if (R) planksVrij(); advance(); draw(true); kader(); vuil = true; }
 async function pull(since) { try { const s = await ref.get(); if (s.metadata && s.metadata.fromCache) return; const ruw = s.exists && s.data(), d = lees(ruw);
   if (d && d.a > since) { neem(d); synced = true; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} } else { synced = true; if (st.a && (!d || st.a > d.a)) push(); } } catch (e) {} }
 async function cloud(since) { try { const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]), id = user && await user.id(); if (!db || !id) return;
   ref = db.collection('data/users/' + id).doc('vensterbank'); await pull(since); let hid = 0;
   document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = st.a; if (synced) { clearTimeout(timer); push(); } } else pull(hid); }); } catch (e) {} }
-async function begin(s) { await passenHalen(); st = s; pasVorm(); recht(); advance(); bouwKamer(); if (R) { addEventListener('pointerdown', () => { drukOp = performance.now(); }, true); setTimeout(fotosRustig, 1200); } draw(true); kader(); Object.assign(view, doel); setInterval(() => { advance(); draw(); }, 500); }
+async function begin(s) { await passenHalen(); st = s; pasVorm(); recht(); advance(); bouwKamer(); if (R) planksVrij(); if (R) { addEventListener('pointerdown', () => { drukOp = performance.now(); }, true); setTimeout(fotosRustig, 1200); } draw(true); kader(); Object.assign(view, doel); setInterval(() => { advance(); draw(); }, 500); }
 /* Bewaren op je e-mailadres (alleen op de losse website): na het inloggen staat je tuin in de wolk en heb je hem op elk apparaat.
    'vensterbank-wolk' onthoudt welk account hier hoort en welke versie het laatst gelijk was. De tuin die wijkt, blijft bewaard onder VORIGE. */
 const WOLKKEY = 'vensterbank-wolk'; let wolkT, wolkUit = false, wolkKeuze = null;
