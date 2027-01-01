@@ -5,7 +5,7 @@
    n = hoeveel bloemen er los van elkaar open gaan, na = zoveel minuten komt de volgende bloem na de vorige */
 const BLOEI = {
   pilea: { g: .9, kans: .5, uur: [2.5, 4] }, spat: { g: .72, kans: 1, uur: [2, 3], n: 6, na: 24 }, coleus: { g: 1.02, kans: .75, uur: [2, 3.5] }, trad: { g: .95, kans: .75, uur: [2, 3] },
-  hoya: { g: .88, kans: 1, uur: [3, 5], n: 6, na: 13 }, calli: { g: .88, kans: 1, uur: [3.5, 5.5], n: 6, na: 13 }, orbea: { g: .84, kans: 1, uur: [3, 5], n: 18, na: 5 },
+  hoya: { g: .88, kans: 1, uur: [3, 5], n: 6, na: 13 }, calli: { g: .88, kans: 1, uur: [3.5, 5.5], n: 6, na: 13 }, kerrii: { g: .85, kans: 1, uur: [4, 6.5], n: 4, na: 17 }, orbea: { g: .84, kans: 1, uur: [3, 5], n: 18, na: 5 },
   alocasia: { g: .9, kans: .6, uur: [3.5, 6] }, retic: { g: .9, kans: .6, uur: [4, 6.5] }, monstera: { g: 1.18, kans: .7, uur: [4, 7] }, zamio: { g: .95, kans: .6, uur: [5, 8] }, calathea: { g: .88, kans: .6, uur: [5, 8] } };
 const KNOPTIJD = 1200, OPENTIJD = 480, BLOEITIJD = 3600, VALTIJD = 300;
 const bloeit = (soort, t) => { const b = BLOEI[soort]; return !!b && !t.glas && !t.u && !t.gb && !t.d && t.g >= b.g && hak(soort === 'trad' ? zaad(t) : t.id, 71) <= b.kans; };
