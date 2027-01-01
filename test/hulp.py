@@ -6,7 +6,7 @@ UIT = REPO + 'test/uit/'; os.makedirs(UIT, exist_ok=True)
 CHROME = next((p for p in (shutil.which(n) for n in ('google-chrome', 'chromium', 'chromium-browser')) if p), None)
 SOORTEN = re.search(r'const TEKEN = \{ ([^}]+) \}', open(REPO + 'planten.js').read()).group(1).replace(' ', '').split(',')
 # geeft de tests toegang tot de binnenkant van het spel; zit niet in het echte spel
-LUIK = "window.T={get st(){return st},get sel(){return sel},get wijs(){return wijs},get kaart(){return kaart},get hand(){return hand},get inricht(){return inricht},DO,scherm,plek,tap,dicht,open,acted,advance,draw,lees,totaal,waarde,stekWaarde,prik,SOORTEN,groepen:()=>groepen,bezig:()=>Object.keys(doel).some(k=>Math.abs(doel[k]-view[k])>.05)||groepen.length<st.pots.length||groepen.some(g=>!g||g.k.endsWith('~'))};\n"
+LUIK = "window.T={get st(){return st},get sel(){return sel},get wijs(){return wijs},get kaart(){return kaart},get hand(){return hand},get inricht(){return inricht},DO,scherm,plek,tap,dicht,open,acted,advance,draw,lees,totaal,waarde,stekWaarde,prik,knipbaar,SOORTEN,groepen:()=>groepen,bezig:()=>Object.keys(doel).some(k=>Math.abs(doel[k]-view[k])>.05)||groepen.length<st.pots.length||groepen.some(g=>!g||g.k.endsWith('~'))};\n"
 
 def git(pad, ref):
     return subprocess.run(['git', '-C', REPO, 'show', f'{ref}:{pad}'], capture_output=True, text=True, check=True).stdout

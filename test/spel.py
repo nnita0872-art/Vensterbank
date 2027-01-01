@@ -16,6 +16,8 @@ async def ronde(b, w):
     P = lambda i: E(f'JSON.parse(JSON.stringify(T.st.pots[{i}]))'); los = lambda: E('T.st.los.map(k=>k.id)')
     nr = lambda id: E(f'T.st.pots.findIndex(q=>(q.p||q.glas||{{k:[]}}).k.some(k=>k.id==={id}))')
     await pg.screenshot(path=f'{UIT}{w}-raam.png'); w0 = await E('T.totaal()')
+    # tikken op een plant doet niks, zijn balkje kiest hem, en de knop laat zien hoeveel stekken er kunnen
+    i = await nr(21); await kies(i); x, y = await E(f'(()=>{{const l=T.plek({i});return T.scherm(l.x,l.y+5,0)}})()'); await pg.mouse.click(x, y); await pg.wait_for_timeout(200); moet('tik op de pot of plant doet niks', await E('[T.sel,T.wijs]') == [i, None]); await pg.click('#wijs-22'); moet('balkje kiest de plant', await E('T.wijs') == 22); moet('aantal stekken op de knop', (await pg.inner_text('#knipn')).strip() == str(await E('T.knipbaar(T.st.pots[T.sel].p)')))
     # glas: één stek kiezen en eruit halen
     i = await nr(101); await kies(i); await past('glas'); await pg.click('#wijs-103'); await pg.click('#eruit'); await rust(pg); moet('alleen de gekozen stek uit het glas', [k['id'] for k in (await P(i))['glas']['k']] == [101, 102] and 103 in await los())
     # één plant verkopen, en een stek die nog vastzit
