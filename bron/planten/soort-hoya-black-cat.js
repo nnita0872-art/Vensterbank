@@ -1,0 +1,23 @@
+/* ---------- hoya callistophylla 'black cat': brede, harde bladeren met een spitse punt; de bijna zwarte nerven komen langs de rand in bogen samen en lopen uit als inkt ---------- */
+const calB = y => { y = klem(y, .001, .999); return .47 * Math.pow(Math.sin(Math.PI * Math.pow(y, .95)), .92) * (y > .76 ? 1 - .38 * Math.pow((y - .76) / .24, 1.2) : 1); };
+const calVorm = c => { c.beginPath(); c.moveTo(0, 0); for (const s of [1, -1]) for (let i = 0; i <= 70; i++) { const y = s > 0 ? i / 70 : 1 - i / 70; c.lineTo(s * calB(y) * (1 + .012 * Math.sin(y * 34 + s)), y * .99); } };
+const CAL = { groen: ['#5f9433', '#437a2c'], midden: '#2c5a26', inkt: '#0d2016', breed: 1.45, vlek: 2.4 };
+const calTex = () => bladTex([0, 1, 2, 3].map(q => { const v = CAL, r0 = dobbel(410 + q), nerven = []; for (const s of [-1, 1]) { let y = .07 + r0() * .05; while (y < .82) { const st = .105 + r0() * .075, b = calB(y + .05); nerven.push({ s, y, x: b * (.7 + r0() * .16), op: .055 + r0() * .05 + y * .03, st, bol: (r0() - .35) * .045, dik: .75 + r0() * .55 }); y += st; } }
+  const paden = nerven.map((n, i) => { const v2 = nerven[i + 1] && nerven[i + 1].s === n.s ? nerven[i + 1] : null, e = [n.s * n.x, n.y + n.op]; const y2 = v2 ? v2.y + v2.op * .8 : Math.min(.95, n.y + .14), x2 = v2 ? v2.x * .93 : calB(y2) * .45; return [[0, n.y, n.s * n.x * .55, n.y + n.op * .25 + n.bol, ...e], [...e, n.s * Math.min(calB((e[1] + y2) / 2) * .93, n.x * 1.14), (e[1] + y2) / 2, n.s * x2, y2]]; });
+  return { vorm: calVorm,
+  kleur(c, r) { verloop(c, v.groen[0], v.groen[1], .5); vlekken(c, r, 90, v.midden, .3, .07); vlekken(c, r, 60, v.groen[0], .3, .05);
+    /* elk vlak tussen twee nerven wordt naar de nerf toe donkerder */
+    const nerf = (p, w, a, kl) => lijn(c, p, w, kl, a); for (const [a] of paden) for (const [w, al] of [[.06, .16], [.04, .2]]) nerf(a, w * v.breed, al, v.midden); for (const w of [.1, .06]) nerf([0, 0, .002, .5, 0, .97], w * v.breed, .2, v.midden);
+    /* inkt: een vlek begint op een nerf of aan de rand en loopt rafelig het groene vlak in */
+    const spat = (x, y, g) => { const n = 5 + Math.floor(r() * 4); c.fillStyle = v.inkt; let px = x, py = y; for (let k = 0; k < n; k++) { const R = g * (.35 + r() * .5); c.globalAlpha = .62 + r() * .3; c.beginPath(); for (let i = 0; i <= 14; i++) { const h = i / 14 * 6.28, d = R * (.6 + r() * .65); c[i ? 'lineTo' : 'moveTo'](px + Math.cos(h) * d, py + Math.sin(h) * d * .8); } c.closePath(); c.fill(); px += (r() - .5) * g * 1.5; py += (r() - .5) * g * 1.3; } for (let i = 0; i < 9; i++) { c.globalAlpha = .4 + r() * .4; c.beginPath(); c.ellipse(x + (r() - .5) * g * 4.5, y + (r() - .5) * g * 3.6, g * (.05 + r() * .14), g * (.05 + r() * .1), r() * 3, 0, 7); c.fill(); } c.globalAlpha = 1; };
+    for (let i = 0; i < 9 * v.vlek; i++) { const n = nerven[Math.floor(r() * nerven.length)], f = r() < .55 ? .8 + r() * .35 : .1 + r() * .7; spat(n.s * n.x * f, n.y + n.op * f * f + (r() - .5) * .03, .013 + r() * r() * .034); }
+    if (v.vlek > .6) { const y0 = [.3, .74, .5, .16][q], z = q % 2 ? 1 : -1; for (let i = 0; i < 5 * v.vlek; i++) { const y = klem(y0 + (r() - .5) * .3, .06, .92); spat(z * calB(y) * (.55 + r() * .42), y, .026 + r() * .024); } }
+    /* de nerven zelf, met een uitgelopen rand */
+    paden.forEach((p, i) => p.forEach((a, k) => { for (const [w, al] of [[.034, .2], [.021, .38], [.0105, .85]]) nerf(a, w * v.breed * nerven[i].dik * (k ? .62 : 1), al * (k ? .75 : 1), v.inkt); })); for (const [w, al] of [[.044, .22], [.03, .4], [.017, .92]]) nerf([0, .0, .002, .5, 0, .97], w * v.breed, al, v.inkt);
+    /* korte zijtakjes die in het groene vlak doodlopen */
+    for (const n of nerven) for (let i = 0; i < 4; i++) { const f = .2 + r() * .65, x = n.s * n.x * f, y = n.y + n.op * f * f, d = r() < .5 ? -1 : 1, l = .025 + r() * .035; nerf([x, y, x + n.s * .012, y + d * l * .5, x + n.s * (r() * .03), y + d * l], .0065 * v.breed, .6, v.inkt); }
+    c.globalAlpha = .8; c.strokeStyle = v.inkt; c.lineWidth = .013 * v.breed; calVorm(c); c.stroke(); c.globalAlpha = 1;
+    /* hier en daar een zilveren spikkel */
+    for (let i = 0; i < 26; i++) { const y = .08 + r() * .84, x = (r() * 2 - 1) * calB(y) * .85; c.globalAlpha = .12 + r() * .2; c.fillStyle = '#d5e2c4'; c.beginPath(); c.ellipse(x, y, .002 + r() * .004, .003 + r() * .006, r() * 2, 0, 7); c.fill(); } c.globalAlpha = 1; },
+  nerf(c, b) { if (!b) return; lijn(c, [0, 0, .002, .5, 0, .97], .024, '#3a3a3a', .9); for (const p of paden) for (const a of p) lijn(c, a, .014, '#4c4c4c', .7); vlekken(c, dobbel(95 + q), 50, '#b8b8b8', .22, .06); } }; }), 2, 768);
+const calli = (B, S, tak, nr, tot) => hoya(B, S, tak, nr, tot, HOY.calli);

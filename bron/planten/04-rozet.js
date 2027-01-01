@@ -1,0 +1,20 @@
+/* ---------- rozet uit een wortelstok of knol (calathea, alocasia): elk blad komt met een eigen steel uit de grond,
+   strak opgerold uit de schede van het vorige blad, en is groter dan het vorige ---------- */
+const plekje = (nr, r, d) => { const a = [0, -.95, 1, -2, 2.05][nr] + (nr ? r() * .3 - .15 : r() * 0); return [Math.sin(a) * (nr ? d : 0), Math.cos(a) * (nr ? d : 0) * .8]; };
+const telBlad = (c, g) => c.n0 + g * (c.N + .1 - c.n0);
+function rozet(B, S, tak, nr, c) {
+  const r = dobbel(zaad(tak)), q0 = r(), [x, z] = plekje(nr, () => q0, c.ver), los = tak.kl !== undefined, nk = los || tak.ma ? tak.nk || 0 : nr, [mx, mz] = plekje(nk, () => q0, c.ver), sp = r() < .5 ? 1 : -1, dr = (r() * 50 - 25) * D, n = telBlad(c, tak.g), maat = maatBasis(tak, nr, tak.g, 1, c.klein) * (tak.u || (tak.ma ? tak.ma[2] : los) ? .1 + .9 * zacht(tak.g / .08) : 1), hs = c.stam * (.4 + tak.g) * maat; let vorige = null;
+  const stam = t => V(x, POT.aarde - .4 + (hs + .4) * t, z); S.buis([stam(0), stam(.5), stam(1)], t => c.dik * maat * mix(1, .6, t), t => meng(lin(c.voet), lin(c.steel[0]), t), 8);
+  const meer = (l, i) => i < l.length ? l[i] : l[l.length - 1] * (1 + .055 * (i - l.length + 1));
+  for (let i = 0; i < Math.ceil(telBlad(c, OUD) + 1); i++) {
+    const j1 = r(), j2 = r(), j3 = r(), j4 = r(), a = n - i + .8; if (a <= .005) continue; const dood = verval(a, c.N + 1.2); if (dood >= 1) { r(); r(); continue; } const op0 = zacht(a / .4), az = dr + sp * (i * 137.5 + 30 + j1 * 30 - 15) * D + (nk ? Math.atan2(mx, mz) * .35 : 0);
+    const hd = V(Math.sin(az), 0, Math.cos(az) * .8 + .1), P = stam(klem((i + .5) / n)).addScaledVector(hd, c.dik * .5 * maat), uitS = zacht((a - .7) / 1.6);
+    if (vorige) { P.lerp(vorige.P.clone().lerp(vorige.M, .28), 1 - uitS); hd.lerp(vorige.hd, 1 - uitS).normalize(); }
+    const open = zacht((a - 1.05) / .85), vol = .1 + .72 * zacht((a - .5) / 1.9) + .18 * klem((a - 1.4) / 5), pl = maat * meer(c.pl, i) * op0 * vol * (.88 + j2 * .24), el = mix(84, c.el + j4 * 16 - 8, zacht((a - 1.1) / 4.5)) * D;
+    const E = P.clone().addScaledVector(hd, Math.cos(el) * pl).add(V(0, Math.sin(el) * pl, 0)), M = P.clone().addScaledVector(hd, Math.cos(el) * pl * .22).add(V(0, Math.sin(el) * pl * .68, 0)), gE = B.hoogGew(P) * .4 + B.hoogGew(E) * .65; vorige = { P: P.clone(), M: M.clone(), hd: hd.clone() };
+    const L = maat * meer(c.L, i) * 1.06 * bladGroei(a) * (1 - dood) * (.93 + j3 * .14), [t1, t2] = c.stand(hd, j2, j4), T = UP.clone().addScaledVector(hd, .12).lerp(t1, open), N = V(hd.x * .4, .05, 1).lerp(t2, open);
+    const rE = maat * op0 * (1 - dood) * c.st[1] * (.6 + .4 * vol), steelPt = metKnik(boog(P, M, E, 10), T, maat * c.knik * (.4 + .6 * open)); meeschuiven(steelPt, B.blad({ nm: tak.id + '.' + i, steel: steelPt, at: steelPt[steelPt.length - 1].clone(), T, N, L, W: L * mix(.2, c.W, open), krimp: mix(.2, c.W, open) / c.W, strak: .62, nerf: { S, r: rE, kl: t => meng(lin(c.steel[1]), lin('#c3d38f'), t * .5) }, gew: gE, att: c.att, nu: 12, nv: 16, vak: c.vak(i), tint: geel(tintje(r, (1 - zacht((a - 1.3) / 2.2)) * c.jong), dood), buig: c.buig * (.7 + j3 * .6), vouw: c.vouw, golf: c.golf, fase: j1 * 6, rol: 1 - open }));
+    const ringen = c.zebra ? steelPt.flatMap((p, q) => q < steelPt.length - 1 ? [0, 1, 2, 3, 4, 5].map(x => x / 6).map(f => p.clone().lerp(steelPt[q + 1], f)) : [p]) : steelPt, zR = ringen.length - 1, zebra = (t, k) => { const m = Math.round(t * zR), v = .5 + .5 * Math.sin(m * 1.45 + 1.7 * Math.sin(m * .43 + i) + Math.sin(k * 1.57 + m * .3 + i) * .9); return meng(lin(c.steel[0]), lin(c.streep), v > .5 ? .92 : .05); };
+    steel(S, ringen, rE, c.dik * maat, UP, c.zebra ? zebra : (t, k) => meng(meng(lin(c.steel[0]), lin(c.steel[1]), t), lin(c.streep), c.vlek * (hak(i * 9 + Math.round(t * 10), k) > .55 ? 1 : 0) * (1 - t * .6)), t => mix(B.hoogGew(P), gE, t), { taps: c.st[0] / c.st[1] * 1.15, fijner: 1, schede: a > .85 ? .42 * zacht((a - .85) / .5) : 0, droog: zacht((a - 3.4) / 2.5) * .8, wijd: 1.1, boven: UP, id: tak.id + i });
+  }
+}

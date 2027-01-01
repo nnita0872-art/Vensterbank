@@ -1,0 +1,30 @@
+# Vensterbank: zo werk je hier snel
+
+## Waar staat wat
+- `bron/planten/`: het tekenwerk. Elke soort heeft een eigen bestand (`soort-...js`). `planten.js` in de hoofdmap wordt daarvan gemaakt: **pas `planten.js` nooit zelf aan**.
+- `spel.js`: spelregels, prijzen (bovenaan bij INSTELLINGEN), kamer, knoppen, opslaan. Wel direct aanpassen. Zoek op `=====` voor de hoofdstukken.
+- `koppeling.js`: inloggen en taken lezen. In het spel in Claude is dit bestand expres leeg; laat het daar met rust.
+
+Lees alleen wat je nodig hebt: voor één plant zijn `01-gereedschap.js`, `02-bladeren-en-stelen.js` en het bestand van een soort die erop lijkt genoeg.
+
+## Wat test je wanneer
+| Wat heb je veranderd | Draai dit | Duurt ongeveer |
+|---|---|---|
+| Alles in `bron/planten` | `node bouw.mjs`, dan `python3 test/planten.py` | 1 minuut |
+| Eén soort, of een nieuwe | ook `python3 test/plaat.py <soort>` en beide platen zelf bekijken | 10 seconden |
+| Knoppen, schermen, opslaan | `python3 test/spel.py 375` tijdens het werk, aan het eind zonder getal | 3 minuten |
+
+- `test/planten.py` vergelijkt elke soort punt voor punt met `origin/main`. Alleen de soort die je expres verandert mag ANDERS zijn.
+- `test/plaat.py` maakt één plaat met 10 stadia van 6 planten, en een plaat van dichtbij. De volledige controle uit de projectinstructies (hoofdstuk 2.3) is voor nieuwe of veranderde planten, niet voor een knop of tekst.
+- `test/spel.py` speelt de belangrijkste handelingen na. Komt er een handeling bij, zet die er dan ook in.
+- De testcomputer heeft geen grafische kaart: het spel openen en beelden maken is traag. Gebruik dus eerst `plaat.py`, en maak geen losse beelden als een plaat genoeg is.
+
+## Nieuwe soort: hier moet hij in
+1. `bron/planten/soort-<naam>.js`: bladtekening, vorm en groeifunctie. Zet de naam in `bron/planten/volgorde.txt`.
+2. `82-materialen-en-wind.js` (materiaal), `83-pot-en-plant.js` (`TEKEN`, en `POLVORM` als hij uit de grond komt), `81-onder-de-grond.js` (`WORTELS`, `beginPlek`), `80-bloemen.js` (`BLOEI`), `84-glas-en-bakje.js` (`kleur`, `dik`, `diep`), `85-knippen-en-verplaatsen.js` (`nodes`, `plekken`, `knip`).
+3. `spel.js`: `SOORTEN`, `BEELD`, en `HANGT` als hij hangt.
+
+## Live zetten
+1. `git pull` en kijk of een andere chat iets heeft veranderd.
+2. `node bouw.mjs live`: maakt `planten.js`, verhoogt `?v=` en zet de bestanden voor het spel in Claude klaar in `.claude-spel/`.
+3. Commit en push naar `main`, en publiceer `index.html`, `spel.js` en `planten.js` uit `.claude-spel/` naar het spel in Claude.
