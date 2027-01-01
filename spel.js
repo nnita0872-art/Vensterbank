@@ -11,10 +11,14 @@ const SOORTEN = {
   pothos: { zeld: 'common', naam: 'Epipremnum aureum', koop: 250, node: 11.4, stekw: 9.1, perNode: true, mak: 3, snel: 2, onder: 'Fijne wortels', groei: 2950, max: 5, glas: 3, glasTot: .3, start: [.3, .22, .14], knip: { vanaf: .45, kost: .3 } },
   pilea: { zeld: 'common', naam: 'Pilea', slot: 1750, uit: true, uitVanaf: .35, uitVaak: 1.2, koop: 100, vol: 175, stekw: 70, mak: 3, snel: 2, grond: true, onder: 'Dunne wortels en uitlopers onder de grond', groei: 3000, max: 10, glas: 2, glasTot: .4, bak: 3, start: [.3], klaar: .15, knip: { baby: true, stam: true } },
   monstera: { zeld: 'rare', naam: 'Monstera', slot: 6100, koop: 350, node: 87.2, stekw: 70, perNode: true, mak: 2, snel: 2, onder: 'Dikke, sterke wortels', groei: 6000, max: 3, glas: 1, glasTot: .4, start: [.2], knip: { vanaf: .55, kost: .2 } },
+  /* lepelplant: delen, net als de calathea, maar dan makkelijk en zo vaak je wilt */
+  spat: { zeld: 'common', naam: 'Spathiphyllum', slot: 1600, uit: true, koop: 90, node: 10, stekw: 65, mak: 3, snel: 2, groei: 3000, max: 5, glas: 1, glasTot: .3, start: [.3], klaar: .12, knip: { baby: true, wortels: true } },
+  trad: { zeld: 'rare', naam: 'Tradescantia Nanouk', slot: 3000, koop: 200, node: 20, stekw: 16, perNode: true, mak: 3, snel: 3, grond: true, onder: 'Een dichte kluwen fijne wortels', groei: 2100, max: 5, glas: 3, glasTot: .2, start: [.3], knip: { vanaf: .4, kost: .2 } },
   /* calathea kun je niet stekken, alleen delen: het stuk dat je eraf haalt heeft al wortels en mag meteen in een pot */
   calathea: { zeld: 'super', naam: 'Calathea zebrina', slot: 6000, uit: true, koop: 400, node: 76, stekw: 240, mak: 1, snel: 2, delen: 2, groei: 7500, max: 5, glas: 1, glasTot: .3, start: [.3], klaar: .12, knip: { baby: true, wortels: true } },
   /* zamioculcas: een stukje tak maakt in het water eerst een knolletje; daaruit komen later de nieuwe takken */
   zamio: { zeld: 'super', naam: 'Zamioculcas', slot: 34000, koop: 1000, node: 340, stekw: 272, mak: 2, snel: 1, grond: true, onder: 'Een dikke knol vol water', groei: 10500, max: 2, glas: 3, glasTot: .1, start: [.3], knip: { vanaf: .4, kost: .11 } },
+  zenzi: { zeld: 'mythic', naam: 'Zamioculcas Zenzi', slot: 55000, koop: 1500, node: 786, stekw: 628, mak: 2, snel: 1, grond: true, onder: 'Een dikke knol vol water', groei: 12600, max: 1, glas: 2, glasTot: .1, start: [.3], knip: { vanaf: .4, kost: .15 } },
   /* alocasia: knolletjes in de grond lopen uit; haal ze eruit en laat ze wortelen in het water */
   alocasia: { zeld: 'super', naam: 'Alocasia Polly', slot: 11000, koop: 600, node: 183.3, stekw: 110, mak: 2, snel: 1, knol: 1, bak: 3, onder: 'De hoofdknol met losse knolletjes', groei: 9000, max: 3, glas: 2, glasTot: .2, start: [.28], knip: { baby: true } },
   coleus: { zeld: 'rare', naam: 'Coleus Wizard Rose', slot: 2300, koop: 150, node: 23, stekw: 18.4, perNode: true, mak: 3, snel: 3, grond: true, onder: 'Een dichte kluwen fijne wortels', groei: 1500, max: 2, glas: 2, glasTot: .2, start: [.3], knip: { vanaf: .4, kost: .2 } },
@@ -28,7 +32,7 @@ const rang = s => Object.keys(ZELD).indexOf(SOORTEN[s].zeld), tint = s => `--lic
 const zeldKleur = s => ZELD[SOORTEN[s].zeld][1], zeldTag = s => `<em class="zeld" style="--z:${zeldKleur(s)}">${ZELD[SOORTEN[s].zeld][0]}</em>`;
 const HANGT = { pothos: 1, hoya: 1, calli: 1 }; // deze soorten hangen met ranken naar beneden
 /* hoe hoog een plant met pot wordt bij groei 0, .2, .4 ... 1,6 (cm). Onder een lage plank stopt hij op tijd met groeien */
-const HOOG = { pothos: [18, 20, 21, 21, 22, 22, 22, 22, 22], pilea: [14, 16, 19, 22, 24, 30, 31, 33, 36], monstera: [22, 28, 32, 38, 45, 52, 58, 63, 70], calathea: [19, 19, 22, 26, 26, 27, 31, 31, 31], zamio: [18, 25, 29, 37, 43, 51, 55, 58, 63], alocasia: [22, 25, 29, 32, 37, 39, 41, 44, 45], retic: [19, 22, 25, 29, 34, 36, 37, 40, 40], coleus: [15, 17, 20, 23, 27, 30, 40, 44, 48], hoya: [16, 16, 17, 18, 18, 18, 18, 18, 18], calli: [18, 18, 19, 20, 21, 21, 21, 21, 21] };
+const HOOG = { spat: [16, 20, 23, 25, 27, 45, 49, 50, 51], trad: [16, 22, 26, 29, 29, 29, 29, 31, 32], zenzi: [17, 21, 24, 25, 30, 33, 34, 36, 37], pothos: [18, 20, 21, 21, 22, 22, 22, 22, 22], pilea: [14, 16, 19, 22, 24, 30, 31, 33, 36], monstera: [22, 28, 32, 38, 45, 52, 58, 63, 70], calathea: [19, 19, 22, 26, 26, 27, 31, 31, 31], zamio: [18, 25, 29, 37, 43, 51, 55, 58, 63], alocasia: [22, 25, 29, 32, 37, 39, 41, 44, 45], retic: [19, 22, 25, 29, 34, 36, 37, 40, 40], coleus: [15, 17, 20, 23, 27, 30, 40, 44, 48], hoya: [16, 16, 17, 18, 18, 18, 18, 18, 18], calli: [18, 18, 19, 20, 21, 21, 21, 21, 21] };
 const hoogBij = (s, g) => { const h = HOOG[s], i = Math.min(7, Math.floor(g * 5)), f = Math.min(1, g * 5 - i); return h[i] + (h[i + 1] - h[i]) * f; };
 /* verkopen: een koper komt pas na een tijdje (gewone klok, in minuten: minstens, hooguit) */
 const KOPER = { plant: [3, 12], stek: [1, 5] };
@@ -38,7 +42,10 @@ const UITLEG = {
   pilea: ['Kopstek, node-stek of jong plantje', 'Water of aarde, kale stam in een laag bakje', 'Roze steeltjes met kleine bloempjes'],
   monstera: ['Knip onder een node met luchtwortel', 'Water', 'Crème schutblad, als hij oud is'],
   calathea: ['Delen, hooguit 2 keer per plant', 'Meteen in de aarde', 'Paars, vlak boven de aarde'],
+  spat: ['Delen, zo vaak je wilt', 'Meteen in de aarde', 'Witte schutbladen die later groen worden'],
+  trad: ['Per node of een topje', 'Water of aarde', 'Witroze bloemetjes in de top'],
   zamio: ['Knip een hele tak', 'Water of aarde', 'Een korte kolf onderaan'],
+  zenzi: ['Knip een hele tak', 'Water of aarde', 'Bijna nooit'],
   alocasia: ['Pak rijpe knolletjes met de corm radar', 'Laag bakje water', 'Een lichte kolf met schutblad'],
   retic: ['Pak rijpe knolletjes met de corm radar', 'Laag bakje water', 'Een lichte kolf met schutblad'],
   coleus: ['Per node of een topje', 'Water of aarde', 'Dunne blauwpaarse aren'],
@@ -46,9 +53,9 @@ const UITLEG = {
   calli: ['Knip een stuk rank met een node', 'Water of aarde', 'Crème met rode bollen, 1 tot 6']
 };
 /* wat je krijgt als je deze soort koopt */
-const KRIJG = { pothos: 'Een stek met 1 node', pilea: 'Een uitloper met wortels', monstera: 'Een stek met 1 node', calathea: 'Een heel klein plantje', zamio: 'Een bladstek met 2 tot 4 blaadjes', alocasia: 'Een knolletje', retic: 'Een knolletje', coleus: 'Een stek met 1 node', hoya: 'Een stek met 1 node', calli: 'Een stek met 1 node' };
+const KRIJG = { pothos: 'Een stek met 1 node', pilea: 'Een uitloper met wortels', monstera: 'Een stek met 1 node', calathea: 'Een heel klein plantje', zamio: 'Een bladstek met 2 tot 4 blaadjes', zenzi: 'Een bladstek met 2 tot 4 blaadjes', spat: 'Een heel klein plantje', trad: 'Een stek met 1 node', alocasia: 'Een knolletje', retic: 'Een knolletje', coleus: 'Een stek met 1 node', hoya: 'Een stek met 1 node', calli: 'Een stek met 1 node' };
 /* hoe groot de plaatjes in de shop en de keuzelijst zijn: [grote plant, jonge plant, stek] in cm */
-const BEELD = { pothos: [47, 26, 24], pilea: [34, 26, 21], monstera: [64, 38, 34], calathea: [40, 28, 23], zamio: [58, 36, 25], alocasia: [48, 32, 24], coleus: [40, 26, 22], hoya: [47, 26, 22], calli: [52, 28, 24], retic: [44, 30, 24] };
+const BEELD = { spat: [54, 32, 24], trad: [44, 27, 23], zenzi: [39, 30, 24], pothos: [47, 26, 24], pilea: [34, 26, 21], monstera: [64, 38, 34], calathea: [40, 28, 23], zamio: [58, 36, 25], alocasia: [48, 32, 24], coleus: [40, 26, 22], hoya: [47, 26, 22], calli: [52, 28, 24], retic: [44, 30, 24] };
 const MUUR = '#3f5e4a', HOUT = '#553828'; // donkergroene muur, donkerbruin raam
 const TOKEN = 300;            // de schuif van de timer gaat in stapjes van 5 minuten
 const TAAK = .25;             // 4 minuten taken = 1 minuut growth, dus 1 uur taken = 15 min growth
@@ -144,7 +151,7 @@ function stapel(ruim) { const op = rijen().sort((a, b) => st.h[a] - st.h[b]); fo
 function wissel(sm) { const o = st.o, nu = new Map(st.pots.map(q => [q, [st.h[q.r] || 0, q.x]])), rij = [...st.pots].sort((a, b) => nu.get(b)[0] - nu.get(a)[0] || nu.get(a)[1] - nu.get(b)[1]), oudO = new Map(st.pots.map(q => [q, q.o]));
   for (const q of st.pots) { q.o = { r: q.r, x: q.x }; q.r = -9; } st.o = { h: st.h.map(h => h || 0), raam: st.raam || 0 }; if (sm) st.sm = 1; else delete st.sm;
   if (o && Array.isArray(o.h)) { st.h = o.h.slice(); if (o.raam) st.raam = o.raam; else delete st.raam; for (const q of st.pots) { const p = oudO.get(q); if (p && Number.isFinite(p.x) && (p.r === 1 || st.h[p.r])) { q.r = p.r; q.x = p.x; } } stapel(); }
-  else if (sm) { delete st.raam; const n = Math.max(3, Math.ceil(rij.length / SMAL_KOL)), breed = q => q.p ? { monstera: 4, calathea: 3, zamio: 2 }[q.p.s] || 1 : 0, nrs = [1, 0, ...Array.from({ length: n }, (_, k) => k + 2)]; st.h = [50, 0]; for (let r = 2; r < n; r++) st.h[r] = r * 50;
+  else if (sm) { delete st.raam; const n = Math.max(3, Math.ceil(rij.length / SMAL_KOL)), breed = q => q.p ? { monstera: 4, spat: 4, calathea: 3, trad: 3, zamio: 2 }[q.p.s] || 1 : 0, nrs = [1, 0, ...Array.from({ length: n }, (_, k) => k + 2)]; st.h = [50, 0]; for (let r = 2; r < n; r++) st.h[r] = r * 50;
     for (let i = 0; i < n; i++) { const r = nrs[n - 1 - i], g = rij.slice(i * SMAL_KOL, (i + 1) * SMAL_KOL); if (g.length === 3) { const m = g.reduce((a, b) => breed(b) > breed(a) ? b : a); if (breed(m) > 1) { g.splice(g.indexOf(m), 1); g.splice(1, 0, m); } } g.forEach((q, k) => { q.r = r; q.x = [[0], [-16, 16], [-28, 0, 28]][g.length - 1][k]; if (q.p && HANGT[q.p.s] && Math.abs(q.x) > 24) q.x = Math.sign(q.x) * 24; }); }
     stapel(Math.max(50, Math.min(60, Math.floor((vulTop() - 50) / (n - 1))))); }
   else { st.h = [50, 0]; delete st.raam; }
@@ -167,13 +174,13 @@ const rijen = () => st.sm ? st.h.map((_, r) => r).filter(r => r === 1 || st.h[r]
 /* de grootste maat die onder de plank erboven past */
 const topBij = (s, cm) => { for (let g = P.OUD; g > .1; g -= .02) if (hoogBij(s, g) <= cm) return g; return .1; };
 /* een geknipte stek heeft meteen grote bladeren en is dus hoger dan een jong plantje van dezelfde groei */
-const hoogK = (s, k) => k.f === undefined ? hoogBij(s, k.g) : s === 'zamio' ? Math.max(hoogBij(s, k.g), 25 + Math.min(k.f, 8) * 2.8) : hoogBij(s, Math.min(P.OUD, k.g + (s === 'monstera' ? .36 : .1)));
-const hoogVan = q => q.p ? Math.max(...q.p.k.map(k => hoogK(q.p.s, k))) : q.glas ? Math.max(19, ...q.glas.k.filter(k => k.f !== undefined && (q.glas.s === 'monstera' || q.glas.s === 'zamio')).map(k => hoogK(q.glas.s, k) - 1)) : 11;
+const hoogK = (s, k) => k.f === undefined ? hoogBij(s, k.g) : s === 'zamio' ? Math.max(hoogBij(s, k.g), 25 + Math.min(k.f, 8) * 2.8) : s === 'zenzi' ? Math.max(hoogBij(s, k.g), 25 + Math.min(k.f, 7) * 2.2) : hoogBij(s, Math.min(P.OUD, k.g + (s === 'monstera' ? .36 : .1)));
+const hoogVan = q => q.p ? Math.max(...q.p.k.map(k => hoogK(q.p.s, k))) : q.glas ? Math.max(19, ...q.glas.k.filter(k => k.f !== undefined && ['monstera', 'zamio', 'zenzi'].includes(q.glas.s)).map(k => hoogK(q.glas.s, k) - 1)) : 11;
 /* geld voor alles waar inmiddels een koper voor is */
 const wacht = soort => now() + (KOPER[soort][0] + Math.random() * (KOPER[soort][1] - KOPER[soort][0])) * 60000;
 function kopers() { let m = 0, n = 0, naam = ''; for (const q of st.pots) if (q.p && q.p.v && q.p.v <= st.t) { m += q.p.m; n++; naam = heet(q.p); if (st.pots[sel] === q) { sel = null; kijk = false; snij = null; kaart = null; } q.p = null; }
   st.markt = (st.markt || []).filter(k => { if (k.t > st.t) return true; m += k.m; n++; naam = k.naam; return false; }); if (!n) return; st.geld += m; st.a = st.t; save(); toast(n > 1 ? `${n} dingen verkocht: +${geld(m)}` : `${naam} verkocht: +${geld(m)}`); if (R) kader(); }
-const grensK = (p, k) => grens(p) + (k.weg ? k.weg.length / 9.2 : 0) + Math.max(0, k.k2 || 0); // na het knippen van een tak groeit er een nieuwe bij
+const grensK = (p, k) => grens(p) + (k.weg ? k.weg.length / (p.s === 'zenzi' ? 6.4 : 9.2) : 0) + Math.max(0, k.k2 || 0); // na het knippen van een tak groeit er een nieuwe bij
 const vast = k => !k.d && (k.w === undefined || k.w >= 1); // heeft hij al wortels?
 /* maakt deze plant nog een uitloper? Een calathea kun je maar een paar keer verdelen */
 const maaktUit = (p, k) => { const o = SOORTEN[p.s]; return o.uit && vast(k) && p.k.length < o.max && nogRuimte(p.s) > 0 && (!o.delen || (!k.u && (k.v || 0) < o.delen)); };
@@ -236,7 +243,7 @@ const kleintjes = p => p.k.filter(k => k.u && k.g >= STEK_START - 1e-6), uitlope
 const top = k => Math.max(20, Math.round(SOORTEN.pilea.vol * k.g / 5) * 5);
 const waarde = d => { const p = { s: d.s, k: d.k.filter(k => !k.d) }, o = SOORTEN[p.s]; return o.node ? Math.round(p.k.reduce((s, k) => s + (k.u && k.g < STEK_START - 1e-6 ? 0 : o.node * Math.max(1, P.nodes(p.s, k))), 0)) : p.k.reduce((s, k) => s + (k.u ? (k.g < STEK_START - 1e-6 ? 0 : Math.max(o.stekw, top(k))) : top(k)), 0); };
 /* een losse stek zonder wortels brengt 80% op van wat hij aan de plant waard is (stekw), met wortels de volle prijs. Een pilea telt per node: 6 en 7,5 cent, een kale stam de helft */
-const stekWaarde = k => { if (k.heel) return eenWaarde(k.s, k); const o = SOORTEN[k.s], wt = k.w >= 1; return Math.round(k.s === 'pilea' && k.ws ? k.ws * (wt ? 6 : 3) : k.s === 'pilea' && k.f ? P.nodes('pilea', k) * (wt ? 7.5 : 6) : o.perNode ? (wt ? o.node : o.stekw) * Math.max(1, P.nodes(k.s, k)) : k.s === 'zamio' && wt ? o.node : o.stekw); };
+const stekWaarde = k => { if (k.heel) return eenWaarde(k.s, k); const o = SOORTEN[k.s], wt = k.w >= 1; return Math.round(k.s === 'pilea' && k.ws ? k.ws * (wt ? 6 : 3) : k.s === 'pilea' && k.f ? P.nodes('pilea', k) * (wt ? 7.5 : 6) : o.perNode ? (wt ? o.node : o.stekw) * Math.max(1, P.nodes(k.s, k)) : (k.s === 'zamio' || k.s === 'zenzi') && wt ? o.node : o.stekw); };
 /* wat één volgroeide plant op de aanbevolen maat gemiddeld opbrengt: dat staat in de shop */
 const volPrijs = s => { let t = 0; for (let i = 1; i <= 30; i++) t += waarde({ s, k: [{ id: i * 7, g: 1 }] }); return Math.round(t / 30 / 5) * 5; };
 const losse = (s, wortels) => st.los.filter(k => k.s === s && (wortels === undefined || (k.w >= 1) === wortels));
@@ -682,7 +689,7 @@ const oudPct = g => (g - .5) / (P.OUD - .5) * 94 + 3;
 let infoS = '', infoVan = null; const infoTeken = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/></svg>', infoKnop = s => `<button id="info-${s}" class="inf" aria-label="Info over ${SOORTEN[s].naam}">${infoTeken}</button>`;
 /* alles over een soort, achter het info-teken */
 const feiten = s => { const o = SOORTEN[s], [, waar, bloei] = UITLEG[s], rij = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`, pc = Math.round(misKans(s) * 100), per = o.knip.wortels ? 100 - pc : Math.round((1 - pc / 100) ** 2 * 100);
-  return `<dl class="feit">${rij('Zeldzaamheid', zeldTag(s))}${rij('Je koopt', KRIJG[s])}${rij('Stekgemak', stip(o.mak, '') + `<small>${per}% kans dat het lukt</small>`)}${rij('Groeisnelheid', stip(o.snel, '') + `<small>${duur((1 - (o.klaar || 0)) * o.groei)} tot volgroeid</small>`)}${rij('Wortelt in', waar)}${rij('Stek verkopen', geld(o.stekw) + (o.perNode ? ' per node' : ''))}${rij('Volgroeid', geld(volPrijs(s)))}${rij('Hoogte', s_hoog(s))}${rij('In één pot', (o.max > 1 ? `Tot ${o.max} planten` : '1 plant') + (o.zeld === 'common' ? '' : `<small>in totaal tot ${MAX_SOORT}</small>`))}${rij('Bloei', bloei)}</dl>`; };
+  return `<dl class="feit">${rij('Zeldzaamheid', zeldTag(s))}${rij('Je koopt', KRIJG[s])}${rij('Stekgemak', stip(o.mak, '') + `<small>${per}% kans dat het lukt</small>`)}${rij('Groeisnelheid', stip(o.snel, '') + `<small>${duur((1 - (o.klaar || 0)) * o.groei)} tot volgroeid</small>`)}${rij('Wortelt in', waar)}${rij('Stek verkopen', geld(o.stekw) + (o.perNode ? ' per node' : ''))}${rij('Volgroeid', geld(volPrijs(s)))}${rij('Hoogte', s_hoog(s))}${rij('In één pot', (o.max > 1 ? `Tot ${o.max} planten` : '1 plant') + (o.zeld === 'common' ? '' : `<small>Max ${MAX_SOORT} planten</small>`))}${rij('Bloei', bloei)}</dl>`; };
 let pkey = '', sure = 0, kaart = null, tab = 'planten';
 const kruis = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>', sluit = `<button id="stop" class="sluit" aria-label="Sluiten">${kruis}</button>`;
 let handZicht = null; // de tegel in je inventory die al in beeld is geschoven
@@ -727,7 +734,7 @@ function panel(force) {
     else if (moving) h = `<div class="row"><p>Tik op de pot waar hij heen moet.</p>${btn('stop', 'Annuleren')}</div>`;
     else if (sel != null && !kijk && doden(st.pots[sel])) { const n = doden(st.pots[sel]), o = SOORTEN[(p || st.pots[sel].glas).s]; h = `<div class="row"><div><h2>${o.naam}</h2><p>${n > 1 ? n + ' stekken zijn' : 'Deze stek is'} niet aangeslagen</p></div>${btn('ruim', 'Weghalen', 0, 1)}</div>`; }
     else if (sel != null && (kaart === 'erbij' || kaart === 'water3')) { const s = (p || st.pots[sel].glas).s, bk = st.pots[sel].t === 'bak', l = p ? losse(s, true).filter(k => hoogGenoeg(st.pots[sel], k)) : losse(s, false).filter(k => !!k.kn === bk); h = `<div class="row"><h2>Welke stek?</h2>${btn('terug', 'Terug')}</div><div class="kies" style="margin-top:8px">${l.map(k => `<button id="${kaart}-${k.id}" aria-label="${SOORTEN[s].naam}">${stekFoto(k)}</button>`).join('')}</div>${p ? vulKnop(s, st.pots[sel]) : ''}`; }
-    else if (p && snij) { const u = snij.keus, t = u && p.k.find(k => k.id === u.id), o = SOORTEN[p.s]; const nw = (snij.nieuw || []).length; let wat = nw ? `${nw} ${nw > 1 ? 'stekken' : 'stek'} geknipt` : 'Tik op een plek om te knippen'; let deel = 0; if (t) { if (P.knip && !(o.knip.baby && !u.m)) deel = P.stukken(p.s, t, u.m, p.k.length).length; if (p.s === 'pilea' && u.m) { const r = P.knip('pilea', t, u.m); wat = r.stek.ws ? `Kale stam met ${r.n} nodes` : `${r.kop ? 'Kopstek' : 'Node-stek'} met ${r.blad} ${r.blad === 1 ? 'blad' : 'bladeren'}`; } else if (o.knip.baby) wat = o.knip.wortels ? 'Een deel met eigen wortels' : 'Een jong plantje'; else { const n = P.knip(p.s, t, u.m, p.k.length).n; wat = p.s === 'zamio' ? 'Eén tak' : `Stek met ${n} node${n > 1 ? 's' : ''}`; } }
+    else if (p && snij) { const u = snij.keus, t = u && p.k.find(k => k.id === u.id), o = SOORTEN[p.s]; const nw = (snij.nieuw || []).length; let wat = nw ? `${nw} ${nw > 1 ? 'stekken' : 'stek'} geknipt` : 'Tik op een plek om te knippen'; let deel = 0; if (t) { if (P.knip && !(o.knip.baby && !u.m)) deel = P.stukken(p.s, t, u.m, p.k.length).length; if (p.s === 'pilea' && u.m) { const r = P.knip('pilea', t, u.m); wat = r.stek.ws ? `Kale stam met ${r.n} nodes` : `${r.kop ? 'Kopstek' : 'Node-stek'} met ${r.blad} ${r.blad === 1 ? 'blad' : 'bladeren'}`; } else if (o.knip.baby) wat = o.knip.wortels ? 'Een deel met eigen wortels' : 'Een jong plantje'; else { const n = P.knip(p.s, t, u.m, p.k.length).n; wat = p.s === 'zamio' || p.s === 'zenzi' ? 'Eén tak' : `Stek met ${n} node${n > 1 ? 's' : ''}`; } }
       const vk = t ? `Verkoop ${geld(stukPrijs(p, t, u.m))}` : '', klaar = nw ? btn('klaarknip', 'Klaar', 0, 1) : btn('snijuit', snij.koop ? 'Klaar' : 'Terug');
       h = !t ? `<div class="row"><h2>${snij.koop ? 'Tik op de stek die je verkoopt' : wat}</h2>${klaar}</div>` : snij.koop ? `<div class="row"><h2>${wat}</h2>${btn('verkoopstuk', vk, 0, 1)}</div>` : `<h2>${wat}</h2><div class="acts knipacts">${btn('verkoopstuk', vk)}${deel > 1 ? btn('snijd', 'In één stuk') + btn('deel', `In ${deel} stekken`, 0, 1) : btn('snijd', 'Knippen', 0, 1)}</div>`; }
     else if (kaart === 'info') h = `<div class="row"><h2>${SOORTEN[infoS].naam}</h2>${btn('infoterug', 'Terug')}</div>${feiten(infoS)}`;
@@ -791,7 +798,7 @@ function acted() {
 const nieuw = g => ({ id: st.n++, g, b: 0 });
 /* wat je koopt: een stek van één node zonder wortels. Alocasia: een knolletje. Zamioculcas: een bladstek met 2 tot 4 blaadjes (lb).
    Pilea: een uitloper met wortels en calathea: een heel klein plantje (klaar = zo groot is hij, met wortels) */
-const koopStek = s => { const o = SOORTEN[s], id = st.n++; st.los.push({ id, s, w: o.klaar ? 1 : 0, ...(o.klaar ? { g: o.klaar } : o.knol ? { g: STEK_START, kn: 1 } : s === 'zamio' ? { g: .01, lb: 2 + id % 3 } : eenNode(s, id)) }); };
+const koopStek = s => { const o = SOORTEN[s], id = st.n++; st.los.push({ id, s, w: o.klaar ? 1 : 0, ...(o.klaar ? { g: o.klaar } : o.knol ? { g: STEK_START, kn: 1 } : s === 'zamio' || s === 'zenzi' ? { g: .01, lb: 2 + id % 3 } : eenNode(s, id)) }); };
 /* knip één node met een volgroeid blad uit een grote plant, net als een echte stek */
 const eenNode = (s, id) => { const t = { id, g: P.HOY[s] ? 1.3 : .9 }, m = P.HOY[s] ? 3 : Math.max(1, Math.floor(P.nodes(s, t) * .55)), a = { ...t, ...P.knip(s, t, m, 1).stek }; return { ...a, ...P.knip(s, a, a.f, 1).rest, id }; };
 /* stekken in je hand: de inventory gaat open met dit stapeltje gekozen */

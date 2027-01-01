@@ -35,7 +35,12 @@ async def ronde(b, w):
     # radar in de kaart, en het kruisje in de kaart
     await kies(await nr(51)); await pg.click('#radar'); await rust(pg); moet('radar aan', await pg.is_visible('#kijkuit')); await past('radar'); await pg.click('#kijkuit'); await rust(pg); await pg.click('#sluit'); moet('kruisje sluit de kaart', await E('T.sel') is None)
     # wat je koopt, en kopen en meteen verkopen geeft nooit winst
-    for s in SOORTEN: await E(f"T.st.los=[];T.st.geld=999999;T.DO.buy('{s}')"); k, v, c = await E(f"[T.st.los[0],T.stekWaarde(T.st.los[0]),T.SOORTEN['{s}'].koop]"); moet(f'{s} kopen', await E('T.st.los.length') == 1 and v < c and k['w'] == (1 if s in ('pilea', 'calathea') else 0) and bool(k.get('kn')) == (s in ('alocasia', 'retic')), [k, v, c])
+    for s in SOORTEN: await E(f"T.st.los=[];T.st.geld=999999;T.DO.buy('{s}')"); k, v, c = await E(f"[T.st.los[0],T.stekWaarde(T.st.los[0]),T.SOORTEN['{s}'].koop]"); moet(f'{s} kopen', await E('T.st.los.length') == 1 and v < c and k['w'] == (1 if s in ('pilea', 'calathea', 'spat') else 0) and bool(k.get('kn')) == (s in ('alocasia', 'retic')), [k, v, c])
+    # de nieuwste soorten: knippen of delen, wortelen, en in een pot zetten
+    vol = await E("T.st.pots.findIndex(q=>!q.p&&!q.t)")
+    for s in ('trad', 'zenzi', 'spat'):
+        await E(f"(()=>{{T.st.los=[];T.st.pots[{vol}].p={{s:'{s}',k:[{{id:7001,g:1.1,b:0}}{",{id:7002,g:.3,u:1,mo:7001,b:0}" if s == 'spat' else ''}],n:1}};T.acted()}})()"); await rust(pg); await kies(vol); await rust(pg); await pg.click('#knip'); await rust(pg); await past('knippen-' + s); await E("document.querySelectorAll('.knipk')[1 % document.querySelectorAll('.knipk').length].click()"); await rust(pg); await pg.click('#snijd'); await rust(pg); moet(s + ' gestekt', await E('T.st.los.map(k=>k.s)') == [s], await E('T.st.los')); await E('T.DO.snijuit();T.acted()'); await rust(pg)
+    await E(f"T.st.pots[{vol}].p=null;T.st.los=[];T.acted()"); await rust(pg)
     await E('T.acted()')
     # hooguit 12 van een soort in de grond, common telt niet mee; stekken in water mogen altijd
     r = await E("(()=>{const o=JSON.stringify(T.st),t=[];for(const [s,id] of [['monstera',9000],['pilea',9100]]){for(const q of T.st.pots)if(!q.t)q.p=null;const P=T.st.pots.filter(q=>!q.t);for(let i=0;i<4;i++)P[i].p={s,k:[0,1,2].map(j=>({id:id+i*3+j,g:.3,b:0}))};T.st.los=[{id:id+50,s,g:.3,w:1}];const leeg=T.st.pots.findIndex(q=>!q.t&&!q.p);T.DO.naar?0:0;T.zet(s,leeg);t.push(T.inGrond(s))}T.neem(JSON.parse(o));return t})()"); moet('hooguit 12 in de grond', r == [12, 13], r); await rust(pg)

@@ -1,9 +1,11 @@
 /* ---------- rozet uit een wortelstok of knol (calathea, alocasia): elk blad komt met een eigen steel uit de grond,
    strak opgerold uit de schede van het vorige blad, en is groter dan het vorige ---------- */
 const plekje = (nr, r, d) => { const a = [0, -.95, 1, -2, 2.05][nr] + (nr ? r() * .3 - .15 : r() * 0); return [Math.sin(a) * (nr ? d : 0), Math.cos(a) * (nr ? d : 0) * .8]; };
+/* een rij willekeurige getallen die voor de helft van een voorbeeldplant komt. De eerste drie (plek en draairichting) zijn altijd van de plant zelf */
+const lijktOp = (id, als) => { const a = dobbel(id), b = dobbel(als); let n = 0; return () => { const x = a(), y = b(); return n++ < 3 ? x : mix(x, y, .5); }; };
 const telBlad = (c, g) => c.n0 + g * (c.N + .1 - c.n0);
 function rozet(B, S, tak, nr, c) {
-  const r = dobbel(zaad(tak)), q0 = r(), [x, z] = plekje(nr, () => q0, c.ver), los = tak.kl !== undefined, nk = los || tak.ma ? tak.nk || 0 : nr, [mx, mz] = plekje(nk, () => q0, c.ver), sp = r() < .5 ? 1 : -1, dr = (r() * 50 - 25) * D, n = telBlad(c, tak.g), maat = maatBasis(tak, nr, tak.g, 1, c.klein) * (tak.u || (tak.ma ? tak.ma[2] : los) ? .1 + .9 * zacht(tak.g / .08) : 1), hs = c.stam * (.4 + tak.g) * maat; let vorige = null;
+  const r = c.als ? lijktOp(zaad(tak), c.als) : dobbel(zaad(tak)), q0 = r(), [x, z] = plekje(nr, () => q0, c.ver), los = tak.kl !== undefined, nk = los || tak.ma ? tak.nk || 0 : nr, [mx, mz] = plekje(nk, () => q0, c.ver), sp = r() < .5 ? 1 : -1, dr = (r() * 50 - 25) * D, n = telBlad(c, tak.g), maat = maatBasis(tak, nr, tak.g, 1, c.klein) * (tak.u || (tak.ma ? tak.ma[2] : los) ? .1 + .9 * zacht(tak.g / .08) : 1), hs = c.stam * (.4 + tak.g) * maat; let vorige = null;
   const stam = t => V(x, POT.aarde - .4 + (hs + .4) * t, z); S.buis([stam(0), stam(.5), stam(1)], t => c.dik * maat * mix(1, .6, t), t => meng(lin(c.voet), lin(c.steel[0]), t), 8);
   const meer = (l, i) => i < l.length ? l[i] : l[l.length - 1] * (1 + .055 * (i - l.length + 1));
   for (let i = 0; i < Math.ceil(telBlad(c, OUD) + 1); i++) {
