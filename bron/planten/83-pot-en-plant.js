@@ -23,7 +23,7 @@ const POLVORM = { zamio: 1, alocasia: 1, retic: 1, calathea: 1, spat: 1, zenzi: 
 const TEKEN = { pothos, pilea, monstera, calathea, zamio, alocasia, retic, coleus, hoya, calli, spat, zenzi, trad, loco, orbea };
 /* hoe de bladeren van een plant uit elkaar liggen kost de meeste rekentijd. Het spel bewaart dat, zodat een tuin bij het openen meteen klaarstaat */
 const PASSEN = new Map();
-const pasNr = (soort, takken, omg) => soort + JSON.stringify([takken.map(({ b, c, m, ui, q, bd, rt, ...t }) => t), omg.planken, omg.l, omg.r, omg.smal, omg.buren && omg.buren.map(b => [b.x, b.y, b.glas])]);
+const pasNr = (soort, takken, omg) => soort + JSON.stringify([takken.map(({ b, c, m, ui, q, bd, rt, ...t }) => t), omg.planken, omg.l, omg.r, omg.smal, omg.buren && omg.buren.map(b => [b.x, b.y, b.glas, b.vol])]);
 /* rekent een plant uit: alle punten, kleuren en plekken. Dit deel kan ook in de achtergrond draaien (rekenaar.js) */
 function reken(soort, takken, omg) {
   const B = new Bouw(), S = new Bouw(), g = { userData: {} }; g.userData.starts = []; B.fijn = S.fijn = !!(omg && omg.fijn);
@@ -42,7 +42,7 @@ function pak(soort, takken, omg) { const { B, S, ud, pas } = reken(soort, takken
 const pakMesh = (k, mat) => { const g = new T3.InstancedBufferGeometry(), a = (n, d, s) => g.setAttribute(n, new T3.BufferAttribute(d, s)); g.setAttribute('aLaag', new T3.InstancedBufferAttribute(new Float32Array([0, .25, .5, .75, 1]), 1)); g.instanceCount = 1; a('position', k.p, 3); a('normal', k.n, 3); a('uv', k.u, 2); a('color', k.c, 3); a('aW', k.w, 3); g.setIndex(new T3.BufferAttribute(k.i, 1)); return new T3.Mesh(g, mat); };
 /* van de oude naar de nieuwe stand: elk punt glijdt in een paar tellen naar zijn nieuwe plek, zodat groeien nooit een sprongetje geeft */
 function glijVan(ms, omg) { const wd = omg && omg.wind, oud = omg && omg.vorig; if (!wd || !wd.u) return; const s = wd.u.uM.value; let ver = 0; const nieuw = !oud ? null : ms.map((m, n) => { const o = oud[n], p = m.geometry.attributes.position.array; if (!o || !o.attributes.position || o.attributes.position.array.length !== p.length) return null; const q = o.attributes.position.array, v = o.attributes.aOud && s > 0 ? o.attributes.aOud.array : null, d = new Float32Array(p.length); for (let i = 0; i < d.length; i++) { d[i] = q[i] + (v ? v[i] * s : 0) - p[i]; const a = Math.abs(d[i]); if (a > ver) ver = a; } return d; });
-  if (!nieuw || nieuw.some(d => !d) || ver > 7 || ver < .002) { wd.u.uM.value = 0; return; } ms.forEach((m, n) => m.geometry.setAttribute('aOud', new T3.BufferAttribute(nieuw[n], 3))); wd.u.uM.value = 1; }
+  if (!nieuw || nieuw.some(d => !d) || ver > 14 || ver < .002) { wd.u.uM.value = 0; return; } ms.forEach((m, n) => m.geometry.setAttribute('aOud', new T3.BufferAttribute(nieuw[n], 3))); wd.u.uM.value = 1; }
 function uitPak(soort, k, omg) { const g = new T3.Group(), wind = omg.wind; Object.assign(g.userData, k.ud); if (k.pas) { wind.pas = k.pas; wind.plekken = k.pas.p.weg; } const ms = [pakMesh(k.m[0], metWind(soort, wind)), pakMesh(k.m[1], metWind('stengel', wind))]; ms.forEach((m, n) => { m.userData.delen = k.ud.delen[n]; }); glijVan(ms, omg); g.add(...ms); return g; }
 function plant(soort, takken, omg) {
   const { B, S, ijl, ud } = reken(soort, takken, omg), g = new T3.Group(); Object.assign(g.userData, ud);
