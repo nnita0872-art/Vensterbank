@@ -66,7 +66,7 @@ async def ronde(b, w):
     await E("T.dicht();T.open('instel')"); await rust(pg); await E("(()=>{const e=document.querySelector('#stdoud');e.value=1.4;e.dispatchEvent(new Event('input',{bubbles:true}))})()"); moet('standaard leeftijd', await E("[T.oudVan({s:'pilea',k:[]}),T.oudVan({s:'pilea',k:[],oud:.8})]") == [1.4, .8]); await past('instellingen'); await E('delete T.st.std;T.dicht()')
     # shop, groeien, opslaan
     await E("T.dicht();T.open('shop')"); await rust(pg); await pg.screenshot(path=f'{UIT}{w}-shop.png'); moet('shopfotos geladen', await E("[...document.querySelectorAll('.reel img,.duimen img')].every(i=>i.naturalWidth>0)")); await E('T.dicht()')
-    await E('T.st.run=9000;T.st.t-=9000*1000;T.advance();T.acted()'); await rust(pg); v = await E('JSON.stringify([T.st.pots.map(q=>[q.p,q.glas]),T.st.los,T.st.inv],(k,v)=>k==='bd'||k==='rt'?0:v)'); await pg.reload(); await rust(pg); moet('zelfde tuin na opnieuw openen', v == await E('JSON.stringify([T.st.pots.map(q=>[q.p,q.glas]),T.st.los,T.st.inv],(k,v)=>k==='bd'||k==='rt'?0:v)'))
+    await E('T.st.run=9000;T.st.t-=9000*1000;T.advance();T.acted()'); await rust(pg); v = await E('JSON.stringify([T.st.pots.map(q=>[q.p,q.glas]),T.st.los,T.st.inv],(k,v)=>k=="bd"||k=="rt"?0:v)'); await pg.reload(); await rust(pg); moet('zelfde tuin na opnieuw openen', v == await E('JSON.stringify([T.st.pots.map(q=>[q.p,q.glas]),T.st.los,T.st.inv],(k,v)=>k=="bd"||k=="rt"?0:v)'))
     moet('geen foutmeldingen', not pg.fouten, pg.fouten[:3]); await pg.context.close()
 async def main():
     t = time.time()
