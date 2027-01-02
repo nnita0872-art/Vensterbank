@@ -8,14 +8,23 @@
 Lees alleen wat je nodig hebt: voor één plant zijn `01-gereedschap.js`, `02-bladeren-en-stelen.js` en het bestand van een soort die erop lijkt genoeg.
 
 ## Wat test je wanneer
-| Wat heb je veranderd | Draai dit | Duurt ongeveer |
-|---|---|---|
-| Alles in `bron/planten` | `node bouw.mjs`, dan `python3 test/planten.py` | 1 minuut |
-| Eén soort, of een nieuwe | ook `python3 test/plaat.py <soort>` en beide platen zelf bekijken | 10 seconden |
-| Knoppen, schermen, opslaan | `python3 test/spel.py 375` tijdens het werk, aan het eind zonder getal | 3 minuten |
+Test alleen wat je hebt veranderd. De hele speltest draait één keer, vlak voor live, en niet tussendoor.
 
+| Wat heb je veranderd | Tijdens het werk | Vlak voor live |
+|---|---|---|
+| Alleen tekst, prijs of kleur | het deel waar het staat, zoals `python3 test/spel.py 375 shop` | niks extra |
+| Een knop, scherm of handeling | `python3 test/spel.py 375 <deel>`: 5 tot 60 seconden | één keer `python3 test/spel.py` (ongeveer 6 minuten) |
+| Opslaan, groei of iets wat overal wordt gebruikt | de delen die het raakt, altijd met `opslaan` | één keer `python3 test/spel.py` |
+| Eén soort in `bron/planten` | `node bouw.mjs`, `python3 test/plaat.py <soort>` en `python3 test/planten.py origin/main <soort>` | één keer `python3 test/planten.py` en `python3 test/spel.py 375 soorten nieuw` |
+| Gedeeld tekenwerk (01 tot 05, 80 en hoger) of een nieuwe soort | `plaat.py` van de soorten die het raakt | `python3 test/planten.py` en één keer `python3 test/spel.py` |
+| Vrienden, geven of ruilen | `python3 test/vrienden.py` | niks extra |
+| Alleen uitleg of tests | niks, of de test zelf | niks |
+
+- Delen van `test/spel.py`: `plant`, `inventory`, `radar`, `kopen`, `soorten`, `shop`, `bloei`, `nieuw`, `instellingen`, `opslaan`. Meer tegelijk mag.
+- Geeft een test een fout die je niet verwacht: draai eerst alleen dat deel nog een keer. De testcomputer is traag en mist soms een sleepbeweging. Gaat het twee keer fout, dan is het echt. Draai niet de hele test opnieuw.
+- Is er na een volledige test nog iets kleins veranderd, test dan alleen dat deel.
 - `test/planten.py` vergelijkt elke soort punt voor punt met `origin/main`. Alleen de soort die je expres verandert mag ANDERS zijn.
-- `test/plaat.py` maakt één plaat met 10 stadia van 6 planten, en een plaat van dichtbij. De volledige controle uit de projectinstructies (hoofdstuk 2.3) is voor nieuwe of veranderde planten, niet voor een knop of tekst.
+- `test/plaat.py` maakt één plaat met 10 stadia van 6 planten, en een plaat van dichtbij. De volledige controle staat in het projectdocument `claude/planten-maken.md` (hoofdstuk 3) en is voor nieuwe planten; bij een kleine verandering alleen de punten die ermee te maken hebben.
 - `test/spel.py` speelt de belangrijkste handelingen na. Komt er een handeling bij, zet die er dan ook in.
 - De testcomputer heeft geen grafische kaart: het spel openen en beelden maken is traag. Gebruik dus eerst `plaat.py`, en maak geen losse beelden als een plaat genoeg is.
 
